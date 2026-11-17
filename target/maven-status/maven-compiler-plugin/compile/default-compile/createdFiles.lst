@@ -1,0 +1,5 @@
+com\texteditor\rope\RopeBalancer.class
+com\texteditor\benchmark\RopeBenchmark.class
+com\texteditor\rope\Rope.class
+com\texteditor\editor\Editor.class
+com\texteditor\editor\EditorController.class

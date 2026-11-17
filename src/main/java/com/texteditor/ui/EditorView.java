@@ -21,21 +21,33 @@ public class EditorView extends BorderPane {
     private TextArea textArea;
 
     // Creates the editor view using the specified editor and controller.
-    public EditorView(Editor editor, EditorController controller);
+    public EditorView(Editor editor, EditorController controller){
+        throw new UnsupportedOperationException();
+    }
 
     // Refreshes the displayed document content.
-    public void refresh();
+    public void refresh(){
+        throw new UnsupportedOperationException();
+    }
 
     // Updates the visual cursor position.
-    public void updateCursor();
+    public void updateCursor(){
+        throw new UnsupportedOperationException();
+    }
 
     // Updates the visual text selection.
-    public void updateSelection();
+    public void updateSelection(){
+        throw new UnsupportedOperationException();
+    }
 
     // Updates the displayed line numbers.
-    public void updateLineNumbers();
+    public void updateLineNumbers(){
+        throw new UnsupportedOperationException();
+    }
 
     // Enables or disables text editing.
-    public void setEditable(boolean editable);
+    public void setEditable(boolean editable){
+        throw new UnsupportedOperationException();
+    }
 
 }

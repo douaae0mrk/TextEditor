@@ -20,15 +20,23 @@ public class EditorToolbar extends ToolBar {
     private final EditorController controller;
 
     // Creates the toolbar associated with the specified controller.
-    public EditorToolbar(EditorController controller);
+    public EditorToolbar(EditorController controller){
+        throw new UnsupportedOperationException();
+    }
 
     // Initializes and arranges the toolbar buttons.
-    public void initialize();
+    public void initialize(){
+        throw new UnsupportedOperationException();
+    }
 
     // Enables or disables the Undo button.
-    public void setUndoEnabled(boolean enabled);
+    public void setUndoEnabled(boolean enabled){
+        throw new UnsupportedOperationException();
+    }
 
     // Enables or disables the Redo button.
-    public void setRedoEnabled(boolean enabled);
+    public void setRedoEnabled(boolean enabled){
+        throw new UnsupportedOperationException();
+    }
 
 }

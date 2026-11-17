@@ -23,15 +23,23 @@ public class MainWindow {
 
     // Creates the main window with the specified editor and controller.
     public MainWindow(Stage stage, Editor editor,
-                      EditorController controller);
+                      EditorController controller){
+        throw new UnsupportedOperationException();
+    }
 
     // Displays the application window.
-    public void show();
+    public void show(){
+        throw new UnsupportedOperationException();
+    }
 
     // Sets the application window title.
-    public void setTitle(String title);
+    public void setTitle(String title){
+        throw new UnsupportedOperationException();
+    }
 
     // Closes the application window.
-    public void close();
+    public void close(){
+        throw new UnsupportedOperationException();
+    }
 
 }
