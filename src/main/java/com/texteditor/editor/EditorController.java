@@ -216,4 +216,11 @@ public class EditorController {
             }
         }
     }
+
+    public boolean handleReplace(int start, int end, String text) {
+        return executeEdit(
+                "Replace text",
+                () -> editor.replaceText(start, end, text)
+        );
+    }
 }

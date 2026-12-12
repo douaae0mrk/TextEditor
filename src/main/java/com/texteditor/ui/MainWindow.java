@@ -1,45 +1,39 @@
+
 package com.texteditor.ui;
 
+import javafx.scene.Scene;
+import javafx.scene.layout.BorderPane;
 import javafx.stage.Stage;
-import com.texteditor.editor.Editor;
-import com.texteditor.editor.EditorController;
-
-/**
- *  Represents the main application window of the text editor.
- *
- *  Responsible for initializing and arranging the main
- *  user interface components, including the editor view
- *  and toolbar.
- *
- *  Acts as the main container for the application's
- *  graphical user interface.
- */
 
 public class MainWindow {
 
     private final Stage stage;
     private final EditorView editorView;
-    private final EditorToolbar toolbar;
 
-    // Creates the main window with the specified editor and controller.
-    public MainWindow(Stage stage, Editor editor,
-                      EditorController controller){
-        throw new UnsupportedOperationException();
+    public MainWindow(Stage stage,
+                      EditorView editorView) {
+
+        this.stage = stage;
+        this.editorView = editorView;
+
+        EditorToolbar toolbar =
+                new EditorToolbar(editorView);
+
+        BorderPane root = new BorderPane();
+
+        root.setTop(toolbar);
+        root.setCenter(editorView);
+
+        Scene scene = new Scene(root, 1000, 650);
+
+        stage.setTitle("Rope Text Editor");
+        stage.setMinWidth(600);
+        stage.setMinHeight(400);
+        stage.setScene(scene);
     }
 
-    // Displays the application window.
-    public void show(){
-        throw new UnsupportedOperationException();
+    public void show() {
+        stage.show();
+        editorView.focusEditor();
     }
-
-    // Sets the application window title.
-    public void setTitle(String title){
-        throw new UnsupportedOperationException();
-    }
-
-    // Closes the application window.
-    public void close(){
-        throw new UnsupportedOperationException();
-    }
-
 }

@@ -1,53 +1,228 @@
+
 package com.texteditor.ui;
 
-import javafx.scene.control.TextArea;
-import javafx.scene.layout.BorderPane;
 import com.texteditor.editor.Editor;
 import com.texteditor.editor.EditorController;
+import com.texteditor.editor.PlainText;
+
+import javafx.scene.control.ContextMenu;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextFormatter;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.BorderPane;
 
 /**
- *  EditorView represents the visual editing area of the text editor.
- *
- *  It is responsible for displaying the document's content,
- *  cursor, text selection and line numbers, and updating
- *  the visual representation when the document changes.
- *
+ * Displays the document and forwards user edits
+ * to the EditorController.
  */
-
 public class EditorView extends BorderPane {
 
     private final Editor editor;
     private final EditorController controller;
-    private TextArea textArea;
+    private final TextArea textArea;
 
-    // Creates the editor view using the specified editor and controller.
-    public EditorView(Editor editor, EditorController controller){
-        throw new UnsupportedOperationException();
+    private boolean synchronizing = false;
+
+    public EditorView(Editor editor,
+                      EditorController controller) {
+
+        this.editor = editor;
+        this.controller = controller;
+
+        textArea = new TextArea() {
+
+            @Override
+            public void copy() {
+                controller.handleCopy();
+            }
+
+            @Override
+            public void cut() {
+                controller.handleCut();
+            }
+
+            @Override
+            public void paste() {
+                controller.handlePaste();
+            }
+        };
+
+        textArea.setWrapText(false);
+
+        textArea.setStyle(
+                "-fx-font-family: 'Consolas';" +
+                        "-fx-font-size: 14px;"
+        );
+
+        textArea.setPromptText("Start typing...");
+
+        textArea.setTextFormatter(
+                new TextFormatter<String>(this::handleChange)
+        );
+
+        controller.addDocumentChangeListener(
+                this::refreshFromEditor
+        );
+
+        configureContextMenu();
+        configureKeyboard();
+
+        setCenter(textArea);
+
+        refreshFromEditor();
     }
 
-    // Refreshes the displayed document content.
-    public void refresh(){
-        throw new UnsupportedOperationException();
+    /**
+     * Processes text and selection changes before
+     * JavaFX applies them to the TextArea.
+     */
+    private TextFormatter.Change handleChange(
+            TextFormatter.Change change) {
+
+        if (synchronizing) {
+            return change;
+        }
+
+        // Navigation and selection changes.
+        if (!change.isContentChange()) {
+            int anchor = change.getAnchor();
+            int caret = change.getCaretPosition();
+
+            if (anchor == caret) {
+                editor.setCursorPosition(caret);
+            } else {
+                controller.handleSelection(
+                        Math.min(anchor, caret),
+                        Math.max(anchor, caret)
+                );
+            }
+
+            return change;
+        }
+
+        // Text modifications.
+        String original = change.getText();
+        String text = PlainText.normalize(original);
+
+        if (!original.isEmpty() && text.isEmpty()) {
+            return null;
+        }
+
+        synchronizing = true;
+
+        try {
+            boolean modified = controller.handleReplace(
+                    change.getRangeStart(),
+                    change.getRangeEnd(),
+                    text
+            );
+
+            if (!modified) {
+                return null;
+            }
+
+            change.setText(text);
+
+            int cursor = editor.getCursorPosition();
+
+            change.setAnchor(cursor);
+            change.setCaretPosition(cursor);
+
+            return change;
+
+        } finally {
+            synchronizing = false;
+        }
     }
 
-    // Updates the visual cursor position.
-    public void updateCursor(){
-        throw new UnsupportedOperationException();
+    /**
+     * Synchronizes the view after edits initiated
+     * outside the TextArea, such as cut or paste.
+     */
+    private void refreshFromEditor() {
+        if (synchronizing) {
+            return;
+        }
+
+        synchronizing = true;
+
+        try {
+            textArea.setText(editor.getText());
+
+            if (editor.hasSelection()) {
+                textArea.selectRange(
+                        editor.getSelectionStart(),
+                        editor.getSelectionEnd()
+                );
+            } else {
+                textArea.positionCaret(
+                        editor.getCursorPosition()
+                );
+            }
+
+        } finally {
+            synchronizing = false;
+        }
     }
 
-    // Updates the visual text selection.
-    public void updateSelection(){
-        throw new UnsupportedOperationException();
+    private void configureKeyboard() {
+        textArea.addEventFilter(
+                KeyEvent.KEY_PRESSED,
+                event -> {
+
+                    // Disable native undo/redo until our
+                    // Command-based history is integrated.
+                    if (event.isShortcutDown()
+                            && (event.getCode() == KeyCode.Z
+                            || event.getCode() == KeyCode.Y)) {
+
+                        event.consume();
+                    }
+                }
+        );
     }
 
-    // Updates the displayed line numbers.
-    public void updateLineNumbers(){
-        throw new UnsupportedOperationException();
+    private void configureContextMenu() {
+        ContextMenu menu = new ContextMenu(
+                menuItem("Cut", this::cut),
+                menuItem("Copy", this::copy),
+                menuItem("Paste", this::paste),
+                new SeparatorMenuItem(),
+                menuItem("Select All", this::selectAll)
+        );
+
+        textArea.setContextMenu(menu);
     }
 
-    // Enables or disables text editing.
-    public void setEditable(boolean editable){
-        throw new UnsupportedOperationException();
+    private MenuItem menuItem(String title,
+                              Runnable action) {
+
+        MenuItem item = new MenuItem(title);
+        item.setOnAction(event -> action.run());
+
+        return item;
     }
 
+    public void copy() {
+        textArea.copy();
+    }
+
+    public void cut() {
+        textArea.cut();
+    }
+
+    public void paste() {
+        textArea.paste();
+    }
+
+    public void selectAll() {
+        textArea.selectAll();
+    }
+
+    public void focusEditor() {
+        textArea.requestFocus();
+    }
 }
