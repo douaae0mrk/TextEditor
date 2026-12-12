@@ -2,6 +2,9 @@ package com.texteditor.editor;
 
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
+import java.util.logging.Logger;
+import java.util.logging.Level;
+import java.util.function.BooleanSupplier;
 
 /**
  * EditorController handles user interactions and coordinates actions
@@ -14,6 +17,9 @@ import javafx.scene.input.ClipboardContent;
  * underlying text storage or the internal Cursor and Selection objects.
  */
 public class EditorController {
+
+    private static final Logger LOGGER =
+            Logger.getLogger(EditorController.class.getName());
 
     private final Editor editor;
     private final Clipboard clipboard = Clipboard.getSystemClipboard();
@@ -29,21 +35,25 @@ public class EditorController {
 
     // Handles text input.
     public void handleTextInput(String text) {
-        editor.insertText(text);
+        executeEdit("Insert text", () -> editor.insertText(text));
     }
 
     // Handles the Backspace key.
     public void handleBackspace() {
         if (editor.hasSelection()) {
-            editor.deleteText(
-                    editor.getSelectionStart(),
-                    editor.getSelectionEnd()
+            executeEdit("Backspace selection", () ->
+                    editor.deleteText(
+                            editor.getSelectionStart(),
+                            editor.getSelectionEnd()
+                    )
             );
         } else {
             int position = editor.getCursorPosition();
 
             if (position > 0) {
-                editor.deleteText(position - 1, position);
+                executeEdit("Backspace", () ->
+                        editor.deleteText(position - 1, position)
+                );
             }
         }
     }
@@ -51,15 +61,19 @@ public class EditorController {
     // Handles the Delete key.
     public void handleDelete() {
         if (editor.hasSelection()) {
-            editor.deleteText(
-                    editor.getSelectionStart(),
-                    editor.getSelectionEnd()
+            executeEdit("Delete selection", () ->
+                    editor.deleteText(
+                            editor.getSelectionStart(),
+                            editor.getSelectionEnd()
+                    )
             );
         } else {
             int position = editor.getCursorPosition();
 
             if (position < editor.getLength()) {
-                editor.deleteText(position, position + 1);
+                executeEdit("Delete", () ->
+                        editor.deleteText(position, position + 1)
+                );
             }
         }
     }
@@ -86,6 +100,14 @@ public class EditorController {
 
     // Updates the current selection.
     public void handleSelection(int start, int end) {
+        if (start < 0 || end < start || end > editor.getLength()) {
+            LOGGER.warning(
+                    "Invalid selection range: [" + start + ", " + end + ")"
+            );
+
+            return;
+        }
+
         editor.selectText(start, end);
     }
 
@@ -124,9 +146,11 @@ public class EditorController {
 
         handleCopy();
 
-        editor.deleteText(
-                editor.getSelectionStart(),
-                editor.getSelectionEnd()
+        executeEdit("Cut", () ->
+                editor.deleteText(
+                        editor.getSelectionStart(),
+                        editor.getSelectionEnd()
+                )
         );
     }
 
@@ -137,6 +161,21 @@ public class EditorController {
         }
 
         String text = clipboard.getString();
-        editor.insertText(text);
+
+        executeEdit("Paste", () -> editor.insertText(text));
+    }
+
+    private boolean executeEdit(String action, BooleanSupplier operation) {
+        try {
+            return operation.getAsBoolean();
+        } catch (IndexOutOfBoundsException e) {
+            LOGGER.log(
+                    Level.SEVERE,
+                    "Editing operation failed: " + action,
+                    e
+            );
+
+            return false;
+        }
     }
 }

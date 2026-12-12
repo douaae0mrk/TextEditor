@@ -30,40 +30,57 @@ public class Editor {
 
     // Inserts text at the cursor position.
     // If text is selected, it replaces the selection.
-    public void insertText(String text) {
-        if (text == null) {
-            throw new IllegalArgumentException("Text cannot be null");
-        }
-
-        int position = cursor.getPosition();
-
+    public boolean insertText(String text) {
         if (hasSelection()) {
-            position = selection.getStart();
-            rope.delete(selection.getStart(), selection.getEnd());
+            return replaceText(
+                    selection.getStart(),
+                    selection.getEnd(),
+                    text
+            );
+        } else {
+            int position = cursor.getPosition();
+
+            return replaceText(position, position, text);
         }
-
-        rope.insert(position, text);
-
-        setCursorPosition(position + text.length());
     }
 
     // Deletes the text between start and end (end exclusive).
-    public void deleteText(int start, int end) {
-        rope.delete(start, end);
-
-        setCursorPosition(start);
+    public boolean deleteText(int start, int end) {
+        return replaceText(start, end, "");
     }
 
     // Replaces the text between start and end with the provided text.
-    public void replaceText(int start, int end, String text) {
+    public boolean replaceText(int start, int end, String text) {
         if (text == null) {
             throw new IllegalArgumentException("Text cannot be null");
         }
 
-        rope.delete(start, end);
-        rope.insert(start, text);
+        if (start < 0 || end < start || end > rope.length()) {
+            throw new IndexOutOfBoundsException("Invalid range");
+        }
+
+        // Nothing to delete or insert.
+        if (start == end && text.isEmpty()) {
+            return false;
+        }
+
+        // Replacement would produce identical text.
+        if (end - start == text.length()
+                && rope.substring(start, end).equals(text)) {
+            return false;
+        }
+
+        if (start < end) {
+            rope.delete(start, end);
+        }
+
+        if (!text.isEmpty()) {
+            rope.insert(start, text);
+        }
 
         setCursorPosition(start + text.length());
+
+        return true;
     }
 
     // Returns the complete text stored in the editor.

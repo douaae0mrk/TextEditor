@@ -274,14 +274,23 @@ class EditorControllerTest {
     @Test
     void testHandleInvalidSelection() {
         runOnFXThread(() -> {
-            assertThrows(
-                    IllegalArgumentException.class,
+            editor.selectText(0, 5);
+
+            assertDoesNotThrow(
                     () -> controller.handleSelection(2, 15)
             );
+
+            assertEquals("Hello World", editor.getText());
+            assertEquals(5, editor.getCursorPosition());
+
+            assertTrue(editor.hasSelection());
+            assertEquals(0, editor.getSelectionStart());
+            assertEquals(5, editor.getSelectionEnd());
 
             return null;
         });
     }
+
 
     @Test
     void testHandleSelectAll() {
@@ -438,4 +447,35 @@ class EditorControllerTest {
             return null;
         });
     }
+
+
+    @Test
+    void testHandleTextInputWhenRopeThrowsException() {
+        runOnFXThread(() -> {
+            Rope failingRope = new Rope("Hello World") {
+                @Override
+                public void insert(int index, String text) {
+                    throw new IndexOutOfBoundsException(
+                            "Simulated insertion failure"
+                    );
+                }
+            };
+
+            Editor failingEditor = new Editor(failingRope);
+
+            EditorController failingController =
+                    new EditorController(failingEditor);
+
+            assertDoesNotThrow(
+                    () -> failingController.handleTextInput("!")
+            );
+
+            assertEquals("Hello World", failingEditor.getText());
+            assertEquals(0, failingEditor.getCursorPosition());
+            assertFalse(failingEditor.hasSelection());
+
+            return null;
+        });
+    }
+
 }

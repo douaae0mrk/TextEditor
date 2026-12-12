@@ -256,4 +256,122 @@ class EditorTest {
         assertFalse(emptyEditor.hasSelection());
         assertEquals("", emptyEditor.getText());
     }
+
+    @Test
+    void testEmptyInsertionDoesNotChangeEditor() {
+        editor.setCursorPosition(5);
+
+        editor.insertText("");
+
+        assertEquals("Hello World", editor.getText());
+        assertEquals(5, editor.getCursorPosition());
+        assertFalse(editor.hasSelection());
+    }
+
+
+    @Test
+    void testEmptyDeletionPreservesEditorState() {
+        editor.selectText(6, 11);
+
+        editor.deleteText(3, 3);
+
+        assertEquals("Hello World", editor.getText());
+        assertEquals(11, editor.getCursorPosition());
+
+        assertTrue(editor.hasSelection());
+        assertEquals(6, editor.getSelectionStart());
+        assertEquals(11, editor.getSelectionEnd());
+    }
+
+    @Test
+    void testEmptyReplacementPreservesEditorState() {
+        editor.selectText(6, 11);
+
+        editor.replaceText(3, 3, "");
+
+        assertEquals("Hello World", editor.getText());
+        assertEquals(11, editor.getCursorPosition());
+
+        assertTrue(editor.hasSelection());
+        assertEquals(6, editor.getSelectionStart());
+        assertEquals(11, editor.getSelectionEnd());
+    }
+
+    @Test
+    void testIdenticalReplacementPreservesEditorState() {
+        editor.selectText(6, 11);
+
+        editor.replaceText(0, 5, "Hello");
+
+        assertEquals("Hello World", editor.getText());
+        assertEquals(11, editor.getCursorPosition());
+
+        assertTrue(editor.hasSelection());
+        assertEquals(6, editor.getSelectionStart());
+        assertEquals(11, editor.getSelectionEnd());
+    }
+
+    @Test
+    void testInvalidEmptyDeletionThrowsException() {
+        editor.setCursorPosition(5);
+
+        assertThrows(
+                IndexOutOfBoundsException.class,
+                () -> editor.deleteText(20, 20)
+        );
+
+        assertEquals("Hello World", editor.getText());
+        assertEquals(5, editor.getCursorPosition());
+        assertFalse(editor.hasSelection());
+    }
+
+    @Test
+    void testInvalidReplacementPreservesEditorState() {
+        editor.selectText(6, 11);
+
+        assertThrows(
+                IndexOutOfBoundsException.class,
+                () -> editor.replaceText(0, 100, "ABC")
+        );
+
+        assertEquals("Hello World", editor.getText());
+        assertEquals(11, editor.getCursorPosition());
+
+        assertTrue(editor.hasSelection());
+        assertEquals(6, editor.getSelectionStart());
+        assertEquals(11, editor.getSelectionEnd());
+    }
+
+    @Test
+    void testInsertionReturnsTrue() {
+        editor.setCursorPosition(11);
+
+        assertTrue(editor.insertText("!"));
+
+        assertEquals("Hello World!", editor.getText());
+    }
+
+    @Test
+    void testDeletionReturnsTrue() {
+        assertTrue(editor.deleteText(0, 5));
+
+        assertEquals(" World", editor.getText());
+    }
+
+    @Test
+    void testReplacementReturnsTrue() {
+        assertTrue(editor.replaceText(0, 5, "Salut"));
+
+        assertEquals("Salut World", editor.getText());
+    }
+
+    @Test
+    void testEmptyInsertionWithSelectionReturnsTrue() {
+        editor.selectText(0, 5);
+
+        assertTrue(editor.insertText(""));
+
+        assertEquals(" World", editor.getText());
+        assertFalse(editor.hasSelection());
+    }
 }
