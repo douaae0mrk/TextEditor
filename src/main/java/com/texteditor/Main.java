@@ -4,6 +4,7 @@ package com.texteditor;
 import com.texteditor.editor.Editor;
 import com.texteditor.editor.EditorController;
 import com.texteditor.editor.clipboard.JavaFxClipboardService;
+import com.texteditor.io.FileManager;
 import com.texteditor.rope.Rope;
 import com.texteditor.ui.EditorView;
 import com.texteditor.ui.MainWindow;
@@ -26,11 +27,18 @@ public class Main extends Application {
                         new JavaFxClipboardService()
                 );
 
+        FileManager fileManager = new FileManager();
+
         EditorView editorView =
                 new EditorView(editor, controller);
 
-        MainWindow window =
-                new MainWindow(stage, editorView);
+        MainWindow window = new MainWindow(
+                stage,
+                editor,
+                controller,
+                editorView,
+                fileManager
+        );
 
         window.show();
     }

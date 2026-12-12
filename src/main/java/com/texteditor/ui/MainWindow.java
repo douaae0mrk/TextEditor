@@ -1,23 +1,57 @@
 
 package com.texteditor.ui;
 
+import com.texteditor.editor.Editor;
+import com.texteditor.editor.EditorController;
+import com.texteditor.editor.PlainText;
+import com.texteditor.io.FileManager;
+
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
+import javafx.stage.FileChooser;
 import javafx.stage.Stage;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Path;
 
 public class MainWindow {
 
     private final Stage stage;
+    private final Editor editor;
+    private final EditorController controller;
     private final EditorView editorView;
+    private final FileManager fileManager;
 
-    public MainWindow(Stage stage,
-                      EditorView editorView) {
+    private Path currentFile;
+    private boolean modified = false;
+
+    public MainWindow(
+            Stage stage,
+            Editor editor,
+            EditorController controller,
+            EditorView editorView,
+            FileManager fileManager) {
 
         this.stage = stage;
+        this.editor = editor;
+        this.controller = controller;
         this.editorView = editorView;
+        this.fileManager = fileManager;
 
-        EditorToolbar toolbar =
-                new EditorToolbar(editorView);
+        EditorToolbar toolbar = new EditorToolbar(
+                editorView,
+                this::newDocument,
+                this::openDocument,
+                this::saveDocument,
+                this::saveDocumentAs
+        );
 
         BorderPane root = new BorderPane();
 
@@ -26,10 +60,275 @@ public class MainWindow {
 
         Scene scene = new Scene(root, 1000, 650);
 
-        stage.setTitle("Rope Text Editor");
         stage.setMinWidth(600);
         stage.setMinHeight(400);
         stage.setScene(scene);
+
+        controller.addDocumentChangeListener(() -> {
+            modified = true;
+            updateTitle();
+        });
+
+        stage.setOnCloseRequest(event -> {
+            if (!confirmUnsavedChanges()) {
+                event.consume();
+            }
+        });
+
+        configureShortcuts(scene);
+        updateTitle();
+    }
+
+    // --------------------------------------------------
+    // Document operations
+    // --------------------------------------------------
+
+    public void newDocument() {
+        if (!confirmUnsavedChanges()) {
+            return;
+        }
+
+        loadDocument("", null);
+    }
+
+    public void openDocument() {
+        if (!confirmUnsavedChanges()) {
+            return;
+        }
+
+        FileChooser chooser = createFileChooser(
+                "Open document"
+        );
+
+        File file = chooser.showOpenDialog(stage);
+
+        if (file == null) {
+            return;
+        }
+
+        try {
+            String text = fileManager.open(file.toPath());
+
+            loadDocument(
+                    PlainText.normalize(text),
+                    file.toPath()
+            );
+
+        } catch (IOException e) {
+            showError(
+                    "Unable to open file",
+                    e.getMessage()
+            );
+        }
+    }
+
+    public boolean saveDocument() {
+        if (currentFile == null) {
+            return saveDocumentAs();
+        }
+
+        return saveTo(currentFile);
+    }
+
+    public boolean saveDocumentAs() {
+        FileChooser chooser = createFileChooser(
+                "Save document"
+        );
+
+        chooser.setInitialFileName(
+                currentFile == null
+                        ? "Untitled.txt"
+                        : currentFile.getFileName().toString()
+        );
+
+        File file = chooser.showSaveDialog(stage);
+
+        if (file == null) {
+            return false;
+        }
+
+        return saveTo(file.toPath());
+    }
+
+    // --------------------------------------------------
+    // Internal document management
+    // --------------------------------------------------
+
+    private void loadDocument(String text, Path path) {
+
+        if (!editor.getText().equals(text)) {
+
+            boolean success = controller.handleReplace(
+                    0,
+                    editor.getLength(),
+                    text
+            );
+
+            if (!success) {
+                showError(
+                        "Unable to load document",
+                        "The document could not be replaced."
+                );
+                return;
+            }
+        }
+
+        editor.setCursorPosition(0);
+        editorView.refreshFromEditor();
+
+        currentFile = path;
+        modified = false;
+
+        updateTitle();
+        editorView.focusEditor();
+    }
+
+    private boolean saveTo(Path path) {
+        try {
+            fileManager.save(path, editor.getText());
+
+            currentFile = path;
+            modified = false;
+
+            updateTitle();
+
+            return true;
+
+        } catch (IOException e) {
+            showError(
+                    "Unable to save file",
+                    e.getMessage()
+            );
+
+            return false;
+        }
+    }
+
+    // --------------------------------------------------
+    // Unsaved changes
+    // --------------------------------------------------
+
+    private boolean confirmUnsavedChanges() {
+
+        if (!modified) {
+            return true;
+        }
+
+        ButtonType save = new ButtonType(
+                "Save",
+                ButtonBar.ButtonData.YES
+        );
+
+        ButtonType discard = new ButtonType(
+                "Discard",
+                ButtonBar.ButtonData.NO
+        );
+
+        Alert alert = new Alert(
+                Alert.AlertType.CONFIRMATION,
+                "Do you want to save your changes?",
+                save,
+                discard,
+                ButtonType.CANCEL
+        );
+
+        alert.initOwner(stage);
+        alert.setTitle("Unsaved changes");
+        alert.setHeaderText(
+                "The current document has unsaved changes."
+        );
+
+        ButtonType result = alert.showAndWait()
+                .orElse(ButtonType.CANCEL);
+
+        if (result == save) {
+            return saveDocument();
+        }
+
+        return result == discard;
+    }
+
+    // --------------------------------------------------
+    // UI helpers
+    // --------------------------------------------------
+
+    private FileChooser createFileChooser(String title) {
+
+        FileChooser chooser = new FileChooser();
+
+        chooser.setTitle(title);
+
+        chooser.getExtensionFilters().addAll(
+                new FileChooser.ExtensionFilter(
+                        "Text files", "*.txt"
+                ),
+                new FileChooser.ExtensionFilter(
+                        "All files", "*.*"
+                )
+        );
+
+        return chooser;
+    }
+
+    private void updateTitle() {
+
+        String fileName = currentFile == null
+                ? "Untitled"
+                : currentFile.getFileName().toString();
+
+        stage.setTitle(
+                (modified ? "* " : "")
+                        + fileName
+                        + " - Rope Text Editor"
+        );
+    }
+
+    private void showError(String title, String message) {
+
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+
+        alert.initOwner(stage);
+        alert.setTitle(title);
+        alert.setHeaderText(title);
+        alert.setContentText(message);
+
+        alert.showAndWait();
+    }
+
+    private void configureShortcuts(Scene scene) {
+
+        scene.getAccelerators().put(
+                new KeyCodeCombination(
+                        KeyCode.N,
+                        KeyCombination.SHORTCUT_DOWN
+                ),
+                this::newDocument
+        );
+
+        scene.getAccelerators().put(
+                new KeyCodeCombination(
+                        KeyCode.O,
+                        KeyCombination.SHORTCUT_DOWN
+                ),
+                this::openDocument
+        );
+
+        scene.getAccelerators().put(
+                new KeyCodeCombination(
+                        KeyCode.S,
+                        KeyCombination.SHORTCUT_DOWN
+                ),
+                this::saveDocument
+        );
+
+        scene.getAccelerators().put(
+                new KeyCodeCombination(
+                        KeyCode.S,
+                        KeyCombination.SHORTCUT_DOWN,
+                        KeyCombination.SHIFT_DOWN
+                ),
+                this::saveDocumentAs
+        );
     }
 
     public void show() {

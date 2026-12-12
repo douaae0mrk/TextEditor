@@ -7,9 +7,21 @@ import javafx.scene.control.ToolBar;
 
 public class EditorToolbar extends ToolBar {
 
-    public EditorToolbar(EditorView view) {
+    public EditorToolbar(
+            EditorView view,
+            Runnable onNew,
+            Runnable onOpen,
+            Runnable onSave,
+            Runnable onSaveAs) {
 
         getItems().addAll(
+                createButton("New", onNew),
+                createButton("Open", onOpen),
+                createButton("Save", onSave),
+                createButton("Save As", onSaveAs),
+
+                new Separator(),
+
                 createButton("Cut", view::cut),
                 createButton("Copy", view::copy),
                 createButton("Paste", view::paste),

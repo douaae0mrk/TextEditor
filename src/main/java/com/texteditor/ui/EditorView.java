@@ -142,7 +142,7 @@ public class EditorView extends BorderPane {
      * Synchronizes the view after edits initiated
      * outside the TextArea, such as cut or paste.
      */
-    private void refreshFromEditor() {
+    public void refreshFromEditor() {
         if (synchronizing) {
             return;
         }
