@@ -3,6 +3,7 @@ package com.texteditor.rope;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public class Rope {
     private RopeNode root;
@@ -153,6 +154,55 @@ public class Rope {
         RopeNode[] secondSplit = splitNode(right, end - start);
         RopeNode rightKeep = secondSplit[1];
         root = RopeBalancer.join(leftKeep, rightKeep);
+    }
+    public void replace(int start, int end, String text) {
+
+        int currentLength = length();
+
+        if (start < 0 || end > currentLength || start > end) {
+            throw new IndexOutOfBoundsException(
+                    "Invalid range: [" + start + ", " + end + ")"
+            );
+        }
+
+        Objects.requireNonNull(
+                text,
+                "Replacement text must not be null"
+        );
+
+        if (start == end && text.isEmpty()) {
+            return;
+        }
+
+        long newLength = (long) currentLength
+                - (end - start)
+                + text.length();
+
+        if (newLength > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException(
+                    "Replacement exceeds maximum Rope length"
+            );
+        }
+
+        RopeNode insertedTree = createTree(text);
+
+        RopeNode[] firstSplit = splitNode(root, start);
+
+        RopeNode leftKeep = firstSplit[0];
+
+        RopeNode[] secondSplit = splitNode(
+                firstSplit[1],
+                end - start
+        );
+
+        RopeNode rightKeep = secondSplit[1];
+
+        RopeNode newRoot = RopeBalancer.join(
+                RopeBalancer.join(leftKeep, insertedTree),
+                rightKeep
+        );
+
+        root = newRoot;
     }
 
 

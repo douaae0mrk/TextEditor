@@ -1,17 +1,19 @@
 package com.texteditor.ui;
 
 import com.texteditor.debug.RopeDebugNode;
-import javafx.scene.control.TreeItem;
-import org.junit.jupiter.api.Test;
 import javafx.application.Platform;
+import javafx.scene.control.TreeItem;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class RopeTreeViewTest {
+
     @BeforeAll
     static void initializeJavaFX() throws InterruptedException {
 
@@ -30,7 +32,19 @@ class RopeTreeViewTest {
         );
     }
 
+    private void runOnFxThread(Runnable action)
+            throws Exception {
+
+        FutureTask<Void> task =
+                new FutureTask<>(action, null);
+
+        Platform.runLater(task);
+
+        task.get(10, TimeUnit.SECONDS);
+    }
+
     private RopeDebugNode leaf(String text) {
+
         return new RopeDebugNode(
                 RopeDebugNode.NodeType.LEAF,
                 text.length(),
@@ -57,8 +71,11 @@ class RopeTreeViewTest {
         );
     }
 
+    // Lazy loading tests
+
     @Test
     void shouldCreateLeafItem() {
+
         RopeDebugNode node = leaf("Hello");
 
         TreeItem<RopeDebugNode> item =
@@ -71,6 +88,7 @@ class RopeTreeViewTest {
 
     @Test
     void shouldNotLoadChildrenBeforeExpansion() {
+
         RopeDebugNode node =
                 branch(leaf("Hello"), leaf("World"));
 
@@ -83,6 +101,7 @@ class RopeTreeViewTest {
 
     @Test
     void shouldLoadChildrenWhenExpanded() {
+
         RopeDebugNode node =
                 branch(leaf("Hello"), leaf("World"));
 
@@ -93,15 +112,20 @@ class RopeTreeViewTest {
 
         assertEquals(2, item.getChildren().size());
 
-        assertEquals(node.left(),
-                item.getChildren().get(0).getValue());
+        assertEquals(
+                node.left(),
+                item.getChildren().get(0).getValue()
+        );
 
-        assertEquals(node.right(),
-                item.getChildren().get(1).getValue());
+        assertEquals(
+                node.right(),
+                item.getChildren().get(1).getValue()
+        );
     }
 
     @Test
     void shouldNotLoadGrandchildrenImmediately() {
+
         RopeDebugNode left =
                 branch(leaf("A"), leaf("B"));
 
@@ -129,6 +153,7 @@ class RopeTreeViewTest {
 
     @Test
     void shouldNotDuplicateChildrenWhenReexpanded() {
+
         RopeDebugNode node =
                 branch(leaf("Hello"), leaf("World"));
 
@@ -136,6 +161,7 @@ class RopeTreeViewTest {
                 RopeTreeView.createTreeItem(node);
 
         item.setExpanded(true);
+
         TreeItem<RopeDebugNode> firstChild =
                 item.getChildren().get(0);
 
@@ -146,14 +172,20 @@ class RopeTreeViewTest {
         assertSame(firstChild, item.getChildren().get(0));
     }
 
+    // Text preview tests
+
     @Test
     void shouldPreserveShortText() {
-        assertEquals("Hello",
-                RopeTreeView.previewText("Hello"));
+
+        assertEquals(
+                "Hello",
+                RopeTreeView.previewText("Hello")
+        );
     }
 
     @Test
     void shouldTruncateLongText() {
+
         String text = "a".repeat(512);
 
         assertEquals(
@@ -164,9 +196,183 @@ class RopeTreeViewTest {
 
     @Test
     void shouldEscapeNewlinesAndTabs() {
+
         assertEquals(
                 "Hello\\nWorld\\t!",
                 RopeTreeView.previewText("Hello\nWorld\t!")
         );
+    }
+
+    // Expansion preservation tests
+
+    @Test
+    void shouldPreserveExpandedBranchesAfterRefresh()
+            throws Exception {
+
+        runOnFxThread(() -> {
+
+            RopeTreeView view = new RopeTreeView();
+
+            RopeDebugNode before = branch(
+                    branch(leaf("A"), leaf("B")),
+                    branch(leaf("C"), leaf("D"))
+            );
+
+            view.setSnapshot(before);
+
+            view.getRoot()
+                    .getChildren()
+                    .get(0)
+                    .setExpanded(true);
+
+            RopeDebugNode after = branch(
+                    branch(leaf("AX"), leaf("B")),
+                    branch(leaf("C"), leaf("D"))
+            );
+
+            view.setSnapshot(after);
+
+            assertTrue(view.getRoot().isExpanded());
+
+            assertTrue(
+                    view.getRoot()
+                            .getChildren()
+                            .get(0)
+                            .isExpanded()
+            );
+
+            assertFalse(
+                    view.getRoot()
+                            .getChildren()
+                            .get(1)
+                            .isExpanded()
+            );
+
+            assertEquals(
+                    after,
+                    view.getRoot().getValue()
+            );
+
+            assertEquals(
+                    "AX",
+                    view.getRoot()
+                            .getChildren()
+                            .get(0)
+                            .getChildren()
+                            .get(0)
+                            .getValue()
+                            .text()
+            );
+        });
+    }
+
+    @Test
+    void shouldPreserveCollapsedRootAfterRefresh()
+            throws Exception {
+
+        runOnFxThread(() -> {
+
+            RopeTreeView view = new RopeTreeView();
+
+            view.setSnapshot(
+                    branch(leaf("A"), leaf("B"))
+            );
+
+            view.getRoot().setExpanded(false);
+
+            view.setSnapshot(
+                    branch(leaf("AX"), leaf("B"))
+            );
+
+            assertFalse(view.getRoot().isExpanded());
+
+            assertTrue(
+                    view.getRoot().getChildren().isEmpty()
+            );
+        });
+    }
+
+    @Test
+    void shouldHandleBranchBecomingLeaf()
+            throws Exception {
+
+        runOnFxThread(() -> {
+
+            RopeTreeView view = new RopeTreeView();
+
+            view.setSnapshot(
+                    branch(leaf("Hello"), leaf("World"))
+            );
+
+            assertTrue(view.getRoot().isExpanded());
+
+            view.setSnapshot(leaf("Hello"));
+
+            assertTrue(view.getRoot().isLeaf());
+
+            assertTrue(
+                    view.getRoot().getChildren().isEmpty()
+            );
+
+            assertEquals(
+                    "Hello",
+                    view.getRoot().getValue().text()
+            );
+        });
+    }
+
+    @Test
+    void shouldNotLoadCollapsedSubtreesDuringRefresh()
+            throws Exception {
+
+        runOnFxThread(() -> {
+
+            RopeTreeView view = new RopeTreeView();
+
+            view.setSnapshot(
+                    branch(
+                            branch(leaf("A"), leaf("B")),
+                            branch(leaf("C"), leaf("D"))
+                    )
+            );
+
+            view.setSnapshot(
+                    branch(
+                            branch(leaf("AX"), leaf("B")),
+                            branch(leaf("C"), leaf("D"))
+                    )
+            );
+
+            assertEquals(
+                    2,
+                    view.getRoot().getChildren().size()
+            );
+
+            for (TreeItem<RopeDebugNode> child
+                    : view.getRoot().getChildren()) {
+
+                assertFalse(child.isExpanded());
+
+                assertTrue(child.getChildren().isEmpty());
+            }
+        });
+    }
+
+    @Test
+    void shouldClearPreviouslyExpandedTree()
+            throws Exception {
+
+        runOnFxThread(() -> {
+
+            RopeTreeView view = new RopeTreeView();
+
+            view.setSnapshot(
+                    branch(leaf("A"), leaf("B"))
+            );
+
+            view.setSnapshot(null);
+
+            assertNull(view.getRoot());
+        });
     }
 }

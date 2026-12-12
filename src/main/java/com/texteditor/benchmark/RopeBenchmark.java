@@ -2,6 +2,9 @@
 package com.texteditor.benchmark;
 
 import com.texteditor.rope.Rope;
+import com.texteditor.debug.RopeDebugNode;
+import com.texteditor.debug.RopeTreeSnapshot;
+import com.texteditor.debug.RopeStatistics;
 
 import org.openjdk.jmh.annotations.*;
 import org.openjdk.jmh.runner.Runner;
@@ -13,9 +16,9 @@ import java.util.concurrent.TimeUnit;
 
 @BenchmarkMode(Mode.AverageTime)
 @OutputTimeUnit(TimeUnit.NANOSECONDS)
-@Warmup(iterations = 1)
-@Measurement(iterations = 2)
-@Fork(1)
+@Warmup(iterations = 3, time = 1)
+@Measurement(iterations = 5, time = 1)
+@Fork(2)
 public class RopeBenchmark {
 
     private static final int DELETE_LENGTH = 1000;
@@ -59,6 +62,22 @@ public class RopeBenchmark {
 
             builder = new StringBuilder(text);
             index = documentSize / 2;
+        }
+    }
+    @State(Scope.Thread)
+    public static class RopeSnapshotState {
+
+        @Param({"5242880"})
+        public int documentSize;
+
+        RopeDebugNode snapshot;
+
+        @Setup(Level.Trial)
+        public void setup() {
+
+            Rope rope = new Rope(generateText(documentSize));
+
+            snapshot = RopeTreeSnapshot.capture(rope);
         }
     }
 
@@ -254,6 +273,28 @@ public class RopeBenchmark {
     @Benchmark
     public Rope benchmarkRopeConstruction(InputState state) {
         return new Rope(state.text);
+    }
+
+    @Benchmark
+    public RopeDebugNode benchmarkRopeSnapshot(
+            RopeReadState state) {
+
+        return RopeTreeSnapshot.capture(state.rope);
+    }
+    @Benchmark
+    public RopeStatistics benchmarkRopeStatistics(
+            RopeSnapshotState state) {
+
+        return RopeStatistics.from(state.snapshot);
+    }
+    @Benchmark
+    public RopeStatistics benchmarkRopeSnapshotAndStatistics(
+            RopeReadState state) {
+
+        RopeDebugNode snapshot =
+                RopeTreeSnapshot.capture(state.rope);
+
+        return RopeStatistics.from(snapshot);
     }
 
     @Benchmark
