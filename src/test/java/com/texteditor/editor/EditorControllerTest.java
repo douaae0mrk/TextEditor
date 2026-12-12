@@ -122,6 +122,7 @@ class EditorControllerTest {
             assertEquals(0, editor.getCursorPosition());
             assertFalse(editor.hasSelection());
             return null;
+
         });
     }
 
