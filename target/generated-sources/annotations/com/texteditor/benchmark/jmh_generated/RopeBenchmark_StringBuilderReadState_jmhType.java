@@ -1,4 +1,0 @@
-package com.texteditor.benchmark.jmh_generated;
-public class RopeBenchmark_StringBuilderReadState_jmhType extends RopeBenchmark_StringBuilderReadState_jmhType_B3 {
-}
-
