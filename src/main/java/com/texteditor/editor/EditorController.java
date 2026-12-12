@@ -1,10 +1,14 @@
 package com.texteditor.editor;
 
-import javafx.scene.input.Clipboard;
-import javafx.scene.input.ClipboardContent;
+import com.texteditor.editor.clipboard.ClipboardService;
+import com.texteditor.editor.clipboard.JavaFxClipboardService;
+import java.util.Objects;
 import java.util.logging.Logger;
 import java.util.logging.Level;
 import java.util.function.BooleanSupplier;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * EditorController handles user interactions and coordinates actions
@@ -22,15 +26,19 @@ public class EditorController {
             Logger.getLogger(EditorController.class.getName());
 
     private final Editor editor;
-    private final Clipboard clipboard = Clipboard.getSystemClipboard();
+    private final ClipboardService clipboard;
+
+    private final List<DocumentChangeListener> listeners =
+            new ArrayList<>();
 
     // Creates a controller for the specified editor.
     public EditorController(Editor editor) {
-        if (editor == null) {
-            throw new IllegalArgumentException("Editor cannot be null");
-        }
+        this(editor, new JavaFxClipboardService());
+    }
 
-        this.editor = editor;
+    public EditorController(Editor editor, ClipboardService clipboard) {
+        this.editor = Objects.requireNonNull(editor);
+        this.clipboard = Objects.requireNonNull(clipboard);
     }
 
     // Handles text input.
@@ -127,15 +135,7 @@ public class EditorController {
             return;
         }
 
-        String selectedText = editor.getText().substring(
-                editor.getSelectionStart(),
-                editor.getSelectionEnd()
-        );
-
-        ClipboardContent content = new ClipboardContent();
-        content.putString(selectedText);
-
-        clipboard.setContent(content);
+        clipboard.writeText(editor.getSelectedText());
     }
 
     // Cuts selected text and copies it to the clipboard.
@@ -144,30 +144,32 @@ public class EditorController {
             return;
         }
 
-        handleCopy();
+        int start = editor.getSelectionStart();
+        int end = editor.getSelectionEnd();
 
-        executeEdit("Cut", () ->
-                editor.deleteText(
-                        editor.getSelectionStart(),
-                        editor.getSelectionEnd()
-                )
-        );
+        if (!clipboard.writeText(editor.getSelectedText())) {
+            LOGGER.warning("Cut cancelled: clipboard write failed");
+            return;
+        }
+
+        executeEdit("Cut", () -> editor.deleteText(start, end));
     }
 
     // Inserts clipboard content.
     public void handlePaste() {
-        if (!clipboard.hasString()) {
-            return;
-        }
-
-        String text = clipboard.getString();
-
-        executeEdit("Paste", () -> editor.insertText(text));
+        clipboard.readText().ifPresent(text ->
+                executeEdit("Paste", () -> editor.insertText(text))
+        );
     }
 
-    private boolean executeEdit(String action, BooleanSupplier operation) {
+    private boolean executeEdit(
+            String action,
+            BooleanSupplier operation) {
+
+        boolean modified;
+
         try {
-            return operation.getAsBoolean();
+            modified = operation.getAsBoolean();
         } catch (IndexOutOfBoundsException e) {
             LOGGER.log(
                     Level.SEVERE,
@@ -176,6 +178,42 @@ public class EditorController {
             );
 
             return false;
+        }
+
+        if (modified) {
+            notifyDocumentChanged();
+        }
+
+        return modified;
+    }
+
+    public void addDocumentChangeListener(
+            DocumentChangeListener listener) {
+
+        Objects.requireNonNull(listener);
+
+        if (!listeners.contains(listener)) {
+            listeners.add(listener);
+        }
+    }
+
+    public void removeDocumentChangeListener(
+            DocumentChangeListener listener) {
+
+        listeners.remove(listener);
+    }
+
+    private void notifyDocumentChanged() {
+        for (DocumentChangeListener listener : List.copyOf(listeners)) {
+            try {
+                listener.onDocumentChanged();
+            } catch (RuntimeException e) {
+                LOGGER.log(
+                        Level.SEVERE,
+                        "Document change listener failed",
+                        e
+                );
+            }
         }
     }
 }
