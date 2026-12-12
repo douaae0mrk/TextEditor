@@ -101,17 +101,38 @@ public class Editor {
         clearSelection();
     }
 
-    // Moves the cursor one position to the left.
+    /**
+     * Moves the cursor one position to the left.
+     * If a selection exists, collapses it to its start.
+     * Does nothing when the cursor is already at the
+     * beginning of the document and no selection exists.
+     */
     public void moveCursorLeft() {
+        if (hasSelection()) {
+            setCursorPosition(selection.getStart());
+            return;
+        }
+
         cursor.moveLeft();
         clearSelection();
     }
 
-    // Moves the cursor one position to the right.
+    /**
+     * Moves the cursor one position to the right.
+     * If a selection exists, collapses it to its end.
+     * Does nothing when the cursor is already at the
+     * end of the document and no selection exists.
+     */
     public void moveCursorRight() {
+        if (hasSelection()) {
+            setCursorPosition(selection.getEnd());
+            return;
+        }
+
         if (cursor.getPosition() < rope.length()) {
             cursor.moveRight();
         }
+
         clearSelection();
     }
 

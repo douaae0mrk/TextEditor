@@ -196,4 +196,64 @@ class EditorTest {
         assertEquals(12, editor.getCursorPosition());
         assertFalse(editor.hasSelection());
     }
+
+    @Test
+    void testMoveCursorLeftWithSelection() {
+        editor.selectText(2, 7);
+
+        editor.moveCursorLeft();
+
+        assertEquals(2, editor.getCursorPosition());
+        assertFalse(editor.hasSelection());
+        assertEquals(2, editor.getSelectionStart());
+        assertEquals(2, editor.getSelectionEnd());
+        assertEquals("Hello World", editor.getText());
+    }
+
+    @Test
+    void testMoveCursorRightWithSelection() {
+        editor.selectText(2, 7);
+
+        editor.moveCursorRight();
+
+        assertEquals(7, editor.getCursorPosition());
+        assertFalse(editor.hasSelection());
+        assertEquals(7, editor.getSelectionStart());
+        assertEquals(7, editor.getSelectionEnd());
+        assertEquals("Hello World", editor.getText());
+    }
+
+    @Test
+    void testMoveCursorLeftWithoutSelection() {
+        editor.setCursorPosition(5);
+
+        editor.moveCursorLeft();
+
+        assertEquals(4, editor.getCursorPosition());
+        assertFalse(editor.hasSelection());
+        assertEquals(4, editor.getSelectionStart());
+        assertEquals(4, editor.getSelectionEnd());
+    }
+
+    @Test
+    void testMoveCursorLeftAtStart() {
+        editor.moveCursorLeft();
+
+        assertEquals(0, editor.getCursorPosition());
+        assertFalse(editor.hasSelection());
+        assertEquals("Hello World", editor.getText());
+    }
+
+
+    @Test
+    void testNavigationInEmptyDocument() {
+        Editor emptyEditor = new Editor(new Rope(""));
+
+        emptyEditor.moveCursorLeft();
+        emptyEditor.moveCursorRight();
+
+        assertEquals(0, emptyEditor.getCursorPosition());
+        assertFalse(emptyEditor.hasSelection());
+        assertEquals("", emptyEditor.getText());
+    }
 }
