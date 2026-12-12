@@ -3,18 +3,8 @@ package com.texteditor.editor;
 
 import com.texteditor.rope.Rope;
 
-import javafx.application.Platform;
-import javafx.scene.input.Clipboard;
-import javafx.scene.input.ClipboardContent;
-
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
-import java.util.concurrent.Callable;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.FutureTask;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -22,47 +12,14 @@ class EditorControllerTest {
 
     private Editor editor;
     private EditorController controller;
-
-    // Initialize JavaFX before running the tests.
-    @BeforeAll
-    static void initializeJavaFX() throws InterruptedException {
-        CountDownLatch latch = new CountDownLatch(1);
-
-        try {
-            Platform.startup(latch::countDown);
-            assertTrue(latch.await(10, TimeUnit.SECONDS));
-        } catch (IllegalStateException e) {
-            // JavaFX toolkit is already initialized.
-        }
-    }
-
-    // Execute JavaFX operations on the JavaFX Application Thread.
-    private static <T> T runOnFXThread(Callable<T> action) {
-        if (Platform.isFxApplicationThread()) {
-            try {
-                return action.call();
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
-        }
-
-        FutureTask<T> task = new FutureTask<>(action);
-        Platform.runLater(task);
-
-        try {
-            return task.get(10, TimeUnit.SECONDS);
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-    }
+    private InMemoryClipboard clipboard;
 
     @BeforeEach
     void setUp() {
-        runOnFXThread(() -> {
-            editor = new Editor(new Rope("Hello World"));
-            controller = new EditorController(editor);
-            return null;
-        });
+        editor = new Editor(new Rope("Hello World"));
+        clipboard = new InMemoryClipboard();
+
+        controller = new EditorController(editor, clipboard);
     }
 
     // --------------------------------------------------
@@ -71,27 +28,21 @@ class EditorControllerTest {
 
     @Test
     void testHandleTextInput() {
-        runOnFXThread(() -> {
-            controller.handleTextInput("Hello");
+        controller.handleTextInput("Hello");
 
-            assertEquals("HelloHello World", editor.getText());
-            assertEquals(5, editor.getCursorPosition());
-            return null;
-        });
+        assertEquals("HelloHello World", editor.getText());
+        assertEquals(5, editor.getCursorPosition());
     }
 
     @Test
     void testHandleTextInputReplacesSelection() {
-        runOnFXThread(() -> {
-            controller.handleSelection(0, 5);
+        controller.handleSelection(0, 5);
 
-            controller.handleTextInput("Goodbye");
+        controller.handleTextInput("Goodbye");
 
-            assertEquals("Goodbye World", editor.getText());
-            assertEquals(7, editor.getCursorPosition());
-            assertFalse(editor.hasSelection());
-            return null;
-        });
+        assertEquals("Goodbye World", editor.getText());
+        assertEquals(7, editor.getCursorPosition());
+        assertFalse(editor.hasSelection());
     }
 
     // --------------------------------------------------
@@ -100,43 +51,33 @@ class EditorControllerTest {
 
     @Test
     void testHandleBackspace() {
-        runOnFXThread(() -> {
-            editor.setCursorPosition(3);
+        editor.setCursorPosition(3);
 
-            controller.handleBackspace();
+        controller.handleBackspace();
 
-            assertEquals("Helo World", editor.getText());
-            assertEquals(2, editor.getCursorPosition());
-            return null;
-        });
+        assertEquals("Helo World", editor.getText());
+        assertEquals(2, editor.getCursorPosition());
     }
 
     @Test
     void testHandleBackspaceWithSelection() {
-        runOnFXThread(() -> {
-            controller.handleSelection(0, 5);
+        controller.handleSelection(0, 5);
 
-            controller.handleBackspace();
+        controller.handleBackspace();
 
-            assertEquals(" World", editor.getText());
-            assertEquals(0, editor.getCursorPosition());
-            assertFalse(editor.hasSelection());
-            return null;
-
-        });
+        assertEquals(" World", editor.getText());
+        assertEquals(0, editor.getCursorPosition());
+        assertFalse(editor.hasSelection());
     }
 
     @Test
     void testHandleBackspaceAtStart() {
-        runOnFXThread(() -> {
-            editor.setCursorPosition(0);
+        editor.setCursorPosition(0);
 
-            controller.handleBackspace();
+        controller.handleBackspace();
 
-            assertEquals("Hello World", editor.getText());
-            assertEquals(0, editor.getCursorPosition());
-            return null;
-        });
+        assertEquals("Hello World", editor.getText());
+        assertEquals(0, editor.getCursorPosition());
     }
 
     // --------------------------------------------------
@@ -145,42 +86,33 @@ class EditorControllerTest {
 
     @Test
     void testHandleDelete() {
-        runOnFXThread(() -> {
-            editor.setCursorPosition(2);
+        editor.setCursorPosition(2);
 
-            controller.handleDelete();
+        controller.handleDelete();
 
-            assertEquals("Helo World", editor.getText());
-            assertEquals(2, editor.getCursorPosition());
-            return null;
-        });
+        assertEquals("Helo World", editor.getText());
+        assertEquals(2, editor.getCursorPosition());
     }
 
     @Test
     void testHandleDeleteWithSelection() {
-        runOnFXThread(() -> {
-            controller.handleSelection(0, 5);
+        controller.handleSelection(0, 5);
 
-            controller.handleDelete();
+        controller.handleDelete();
 
-            assertEquals(" World", editor.getText());
-            assertEquals(0, editor.getCursorPosition());
-            assertFalse(editor.hasSelection());
-            return null;
-        });
+        assertEquals(" World", editor.getText());
+        assertEquals(0, editor.getCursorPosition());
+        assertFalse(editor.hasSelection());
     }
 
     @Test
     void testHandleDeleteAtEnd() {
-        runOnFXThread(() -> {
-            editor.moveCursorToEnd();
+        editor.moveCursorToEnd();
 
-            controller.handleDelete();
+        controller.handleDelete();
 
-            assertEquals("Hello World", editor.getText());
-            assertEquals(11, editor.getCursorPosition());
-            return null;
-        });
+        assertEquals("Hello World", editor.getText());
+        assertEquals(11, editor.getCursorPosition());
     }
 
     // --------------------------------------------------
@@ -189,70 +121,52 @@ class EditorControllerTest {
 
     @Test
     void testHandleArrowLeft() {
-        runOnFXThread(() -> {
-            editor.setCursorPosition(5);
+        editor.setCursorPosition(5);
 
-            controller.handleArrowLeft();
+        controller.handleArrowLeft();
 
-            assertEquals(4, editor.getCursorPosition());
-            return null;
-        });
+        assertEquals(4, editor.getCursorPosition());
     }
 
     @Test
     void testHandleArrowLeftAtStart() {
-        runOnFXThread(() -> {
-            controller.handleArrowLeft();
+        controller.handleArrowLeft();
 
-            assertEquals(0, editor.getCursorPosition());
-            return null;
-        });
+        assertEquals(0, editor.getCursorPosition());
     }
 
     @Test
     void testHandleArrowRight() {
-        runOnFXThread(() -> {
-            controller.handleArrowRight();
+        controller.handleArrowRight();
 
-            assertEquals(1, editor.getCursorPosition());
-            return null;
-        });
+        assertEquals(1, editor.getCursorPosition());
     }
 
     @Test
     void testHandleArrowRightAtEnd() {
-        runOnFXThread(() -> {
-            editor.moveCursorToEnd();
+        editor.moveCursorToEnd();
 
-            controller.handleArrowRight();
+        controller.handleArrowRight();
 
-            assertEquals(11, editor.getCursorPosition());
-            return null;
-        });
+        assertEquals(11, editor.getCursorPosition());
     }
 
     @Test
     void testHandleHome() {
-        runOnFXThread(() -> {
-            editor.setCursorPosition(7);
+        editor.setCursorPosition(7);
 
-            controller.handleHome();
+        controller.handleHome();
 
-            assertEquals(0, editor.getCursorPosition());
-            return null;
-        });
+        assertEquals(0, editor.getCursorPosition());
     }
 
     @Test
     void testHandleEnd() {
-        runOnFXThread(() -> {
-            editor.setCursorPosition(2);
+        editor.setCursorPosition(2);
 
-            controller.handleEnd();
+        controller.handleEnd();
 
-            assertEquals(11, editor.getCursorPosition());
-            return null;
-        });
+        assertEquals(11, editor.getCursorPosition());
     }
 
     // --------------------------------------------------
@@ -261,67 +175,55 @@ class EditorControllerTest {
 
     @Test
     void testHandleSelection() {
-        runOnFXThread(() -> {
-            controller.handleSelection(2, 7);
+        controller.handleSelection(2, 7);
 
-            assertTrue(editor.hasSelection());
-            assertEquals(2, editor.getSelectionStart());
-            assertEquals(7, editor.getSelectionEnd());
-            return null;
-        });
+        assertTrue(editor.hasSelection());
+        assertEquals(2, editor.getSelectionStart());
+        assertEquals(7, editor.getSelectionEnd());
     }
 
     @Test
     void testHandleInvalidSelection() {
-        runOnFXThread(() -> {
-            editor.selectText(0, 5);
+        editor.selectText(0, 5);
 
-            assertDoesNotThrow(
-                    () -> controller.handleSelection(2, 15)
-            );
+        assertDoesNotThrow(
+                () -> controller.handleSelection(2, 15)
+        );
 
-            assertEquals("Hello World", editor.getText());
-            assertEquals(5, editor.getCursorPosition());
+        assertEquals("Hello World", editor.getText());
+        assertEquals(5, editor.getCursorPosition());
 
-            assertTrue(editor.hasSelection());
-            assertEquals(0, editor.getSelectionStart());
-            assertEquals(5, editor.getSelectionEnd());
-
-            return null;
-        });
+        assertTrue(editor.hasSelection());
+        assertEquals(0, editor.getSelectionStart());
+        assertEquals(5, editor.getSelectionEnd());
     }
-
 
     @Test
     void testHandleSelectAll() {
-        runOnFXThread(() -> {
-            controller.handleSelectAll();
+        controller.handleSelectAll();
 
-            assertTrue(editor.hasSelection());
-            assertEquals(0, editor.getSelectionStart());
-            assertEquals(11, editor.getSelectionEnd());
-            return null;
-        });
+        assertTrue(editor.hasSelection());
+        assertEquals(0, editor.getSelectionStart());
+        assertEquals(11, editor.getSelectionEnd());
     }
 
     @Test
     void testHandleClearSelection() {
-        runOnFXThread(() -> {
-            controller.handleSelection(2, 7);
+        controller.handleSelection(2, 7);
 
-            controller.handleClearSelection();
+        controller.handleClearSelection();
 
-            assertFalse(editor.hasSelection());
-            assertEquals(
-                    editor.getCursorPosition(),
-                    editor.getSelectionStart()
-            );
-            assertEquals(
-                    editor.getCursorPosition(),
-                    editor.getSelectionEnd()
-            );
-            return null;
-        });
+        assertFalse(editor.hasSelection());
+
+        assertEquals(
+                editor.getCursorPosition(),
+                editor.getSelectionStart()
+        );
+
+        assertEquals(
+                editor.getCursorPosition(),
+                editor.getSelectionEnd()
+        );
     }
 
     // --------------------------------------------------
@@ -330,30 +232,34 @@ class EditorControllerTest {
 
     @Test
     void testHandleCopy() {
-        runOnFXThread(() -> {
-            controller.handleSelection(0, 5);
+        controller.handleSelection(0, 5);
 
-            controller.handleCopy();
+        controller.handleCopy();
 
-            Clipboard clipboard = Clipboard.getSystemClipboard();
+        assertEquals("Hello", clipboard.readText().orElseThrow());
+        assertEquals("Hello World", editor.getText());
 
-            assertTrue(clipboard.hasString());
-            assertEquals("Hello", clipboard.getString());
-            assertEquals("Hello World", editor.getText());
-
-            return null;
-        });
+        assertEquals(5, editor.getCursorPosition());
+        assertTrue(editor.hasSelection());
+        assertEquals(0, editor.getSelectionStart());
+        assertEquals(5, editor.getSelectionEnd());
     }
 
     @Test
     void testHandleCopyWithoutSelection() {
-        runOnFXThread(() -> {
-            controller.handleCopy();
+        clipboard.writeText("Previous content");
 
-            // Copy should not modify the document.
-            assertEquals("Hello World", editor.getText());
-            return null;
-        });
+        controller.handleCopy();
+
+        assertEquals("Hello World", editor.getText());
+
+        assertEquals(
+                "Previous content",
+                clipboard.readText().orElseThrow()
+        );
+
+        assertEquals(0, editor.getCursorPosition());
+        assertFalse(editor.hasSelection());
     }
 
     // --------------------------------------------------
@@ -362,30 +268,31 @@ class EditorControllerTest {
 
     @Test
     void testHandleCut() {
-        runOnFXThread(() -> {
-            controller.handleSelection(0, 5);
+        controller.handleSelection(0, 5);
 
-            controller.handleCut();
+        controller.handleCut();
 
-            Clipboard clipboard = Clipboard.getSystemClipboard();
-
-            assertEquals("Hello", clipboard.getString());
-            assertEquals(" World", editor.getText());
-            assertEquals(0, editor.getCursorPosition());
-            assertFalse(editor.hasSelection());
-
-            return null;
-        });
+        assertEquals("Hello", clipboard.readText().orElseThrow());
+        assertEquals(" World", editor.getText());
+        assertEquals(0, editor.getCursorPosition());
+        assertFalse(editor.hasSelection());
     }
 
     @Test
     void testHandleCutWithoutSelection() {
-        runOnFXThread(() -> {
-            controller.handleCut();
+        clipboard.writeText("Previous content");
 
-            assertEquals("Hello World", editor.getText());
-            return null;
-        });
+        controller.handleCut();
+
+        assertEquals("Hello World", editor.getText());
+
+        assertEquals(
+                "Previous content",
+                clipboard.readText().orElseThrow()
+        );
+
+        assertEquals(0, editor.getCursorPosition());
+        assertFalse(editor.hasSelection());
     }
 
     // --------------------------------------------------
@@ -394,88 +301,68 @@ class EditorControllerTest {
 
     @Test
     void testHandlePaste() {
-        runOnFXThread(() -> {
-            Clipboard clipboard = Clipboard.getSystemClipboard();
+        clipboard.writeText("Goodbye");
 
-            ClipboardContent content = new ClipboardContent();
-            content.putString("Goodbye");
-            clipboard.setContent(content);
+        editor.setCursorPosition(5);
 
-            editor.setCursorPosition(5);
+        controller.handlePaste();
 
-            controller.handlePaste();
-
-            assertEquals("HelloGoodbye World", editor.getText());
-            assertEquals(12, editor.getCursorPosition());
-
-            return null;
-        });
+        assertEquals("HelloGoodbye World", editor.getText());
+        assertEquals(12, editor.getCursorPosition());
     }
 
     @Test
     void testHandlePasteReplacesSelection() {
-        runOnFXThread(() -> {
-            Clipboard clipboard = Clipboard.getSystemClipboard();
+        clipboard.writeText("Goodbye");
 
-            ClipboardContent content = new ClipboardContent();
-            content.putString("Goodbye");
-            clipboard.setContent(content);
+        controller.handleSelection(0, 5);
 
-            controller.handleSelection(0, 5);
+        controller.handlePaste();
 
-            controller.handlePaste();
-
-            assertEquals("Goodbye World", editor.getText());
-            assertEquals(7, editor.getCursorPosition());
-            assertFalse(editor.hasSelection());
-
-            return null;
-        });
+        assertEquals("Goodbye World", editor.getText());
+        assertEquals(7, editor.getCursorPosition());
+        assertFalse(editor.hasSelection());
     }
 
     @Test
     void testHandlePasteWithoutString() {
-        runOnFXThread(() -> {
-            Clipboard clipboard = Clipboard.getSystemClipboard();
-            clipboard.clear();
+        clipboard.clear();
 
-            String originalText = editor.getText();
+        String originalText = editor.getText();
 
-            controller.handlePaste();
+        controller.handlePaste();
 
-            assertEquals(originalText, editor.getText());
-            return null;
-        });
+        assertEquals(originalText, editor.getText());
+        assertEquals(0, editor.getCursorPosition());
+        assertFalse(editor.hasSelection());
     }
 
+    // --------------------------------------------------
+    // Exception handling tests
+    // --------------------------------------------------
 
     @Test
     void testHandleTextInputWhenRopeThrowsException() {
-        runOnFXThread(() -> {
-            Rope failingRope = new Rope("Hello World") {
-                @Override
-                public void insert(int index, String text) {
-                    throw new IndexOutOfBoundsException(
-                            "Simulated insertion failure"
-                    );
-                }
-            };
+        Rope failingRope = new Rope("Hello World") {
+            @Override
+            public void insert(int index, String text) {
+                throw new IndexOutOfBoundsException(
+                        "Simulated insertion failure"
+                );
+            }
+        };
 
-            Editor failingEditor = new Editor(failingRope);
+        Editor failingEditor = new Editor(failingRope);
 
-            EditorController failingController =
-                    new EditorController(failingEditor);
+        EditorController failingController =
+                new EditorController(failingEditor, clipboard);
 
-            assertDoesNotThrow(
-                    () -> failingController.handleTextInput("!")
-            );
+        assertDoesNotThrow(
+                () -> failingController.handleTextInput("!")
+        );
 
-            assertEquals("Hello World", failingEditor.getText());
-            assertEquals(0, failingEditor.getCursorPosition());
-            assertFalse(failingEditor.hasSelection());
-
-            return null;
-        });
+        assertEquals("Hello World", failingEditor.getText());
+        assertEquals(0, failingEditor.getCursorPosition());
+        assertFalse(failingEditor.hasSelection());
     }
-
 }
