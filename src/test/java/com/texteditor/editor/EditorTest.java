@@ -374,4 +374,60 @@ class EditorTest {
         assertEquals(" World", editor.getText());
         assertFalse(editor.hasSelection());
     }
+
+    @Test
+    void testGetSelectedText() {
+        editor.selectText(0, 5);
+
+        assertEquals("Hello", editor.getSelectedText());
+    }
+
+    @Test
+    void testGetSelectedTextWithoutSelection() {
+        editor.setCursorPosition(5);
+
+        assertEquals("", editor.getSelectedText());
+    }
+
+    @Test
+    void testGetSelectedTextInEmptyDocument() {
+        Editor emptyEditor = new Editor(new Rope(""));
+
+        assertEquals("", emptyEditor.getSelectedText());
+    }
+
+    @Test
+    void testFailedReplacementPreservesEditorState() {
+        Rope failingRope = new Rope("Hello World") {
+            @Override
+            public void replace(int start, int end, String text) {
+                throw new IndexOutOfBoundsException(
+                        "Simulated replacement failure"
+                );
+            }
+        };
+
+        Editor failingEditor = new Editor(failingRope);
+
+        failingEditor.selectText(6, 11);
+
+        assertThrows(
+                IndexOutOfBoundsException.class,
+                () -> failingEditor.insertText("Universe")
+        );
+
+        assertAll(
+                () -> assertEquals("Hello World", failingEditor.getText()),
+                () -> assertEquals(11, failingEditor.getCursorPosition()),
+                () -> assertTrue(failingEditor.hasSelection()),
+                () -> assertEquals(6, failingEditor.getSelectionStart()),
+                () -> assertEquals(11, failingEditor.getSelectionEnd()),
+                () -> assertTrue(
+                        failingEditor.getCursorPosition()
+                                <= failingEditor.getLength()
+                )
+        );
+    }
+
+
 }

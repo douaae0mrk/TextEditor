@@ -59,23 +59,21 @@ public class Editor {
             throw new IndexOutOfBoundsException("Invalid range");
         }
 
-        // Nothing to delete or insert.
         if (start == end && text.isEmpty()) {
             return false;
         }
 
-        // Replacement would produce identical text.
         if (end - start == text.length()
                 && rope.substring(start, end).equals(text)) {
             return false;
         }
 
-        if (start < end) {
-            rope.delete(start, end);
-        }
-
-        if (!text.isEmpty()) {
+        if (start == end) {
             rope.insert(start, text);
+        } else if (text.isEmpty()) {
+            rope.delete(start, end);
+        } else {
+            rope.replace(start, end, text);
         }
 
         setCursorPosition(start + text.length());
@@ -183,5 +181,23 @@ public class Editor {
     // Clears the current selection at the cursor position.
     public void clearSelection() {
         selection.clear(cursor.getPosition());
+    }
+
+    /**
+     * Returns the currently selected text without reconstructing
+     * the entire document.
+     *
+     * @return the selected text, or an empty string if no
+     *         selection exists
+     */
+    public String getSelectedText() {
+        if (!hasSelection()) {
+            return "";
+        }
+
+        return rope.substring(
+                selection.getStart(),
+                selection.getEnd()
+        );
     }
 }
