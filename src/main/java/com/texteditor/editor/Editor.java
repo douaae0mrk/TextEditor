@@ -37,7 +37,6 @@ public class Editor {
 
         int position = cursor.getPosition();
 
-        // Replace selected text if there is an active selection.
         if (hasSelection()) {
             position = selection.getStart();
             rope.delete(selection.getStart(), selection.getEnd());
@@ -46,7 +45,6 @@ public class Editor {
         rope.insert(position, text);
 
         setCursorPosition(position + text.length());
-        clearSelection();
     }
 
     // Deletes the text between start and end (end exclusive).
@@ -54,7 +52,6 @@ public class Editor {
         rope.delete(start, end);
 
         setCursorPosition(start);
-        clearSelection();
     }
 
     // Replaces the text between start and end with the provided text.
@@ -67,7 +64,6 @@ public class Editor {
         rope.insert(start, text);
 
         setCursorPosition(start + text.length());
-        clearSelection();
     }
 
     // Returns the complete text stored in the editor.
@@ -102,6 +98,7 @@ public class Editor {
         }
 
         cursor.setPosition(position);
+        clearSelection();
     }
 
     // Moves the cursor one position to the left.
@@ -137,7 +134,7 @@ public class Editor {
         }
 
         selection.setSelection(start, end);
-        setCursorPosition(end);
+        cursor.setPosition(end);
     }
 
     // Returns true if text is currently selected.

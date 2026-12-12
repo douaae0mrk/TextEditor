@@ -160,4 +160,40 @@ class EditorTest {
                 editor.getSelectionStart()
         );
     }
+
+    //empty selection follows the cursor
+    @Test
+    void testCursorPositionUpdatesEmptySelection() {
+        editor.setCursorPosition(5);
+
+        assertFalse(editor.hasSelection());
+        assertEquals(5, editor.getSelectionStart());
+        assertEquals(5, editor.getSelectionEnd());
+    }
+
+    // moving the cursor explicitly clears the old selection
+    @Test
+    void testSetCursorPositionClearsSelection() {
+        editor.selectText(0, 5);
+
+        editor.setCursorPosition(11);
+
+        assertEquals(11, editor.getCursorPosition());
+        assertFalse(editor.hasSelection());
+        assertEquals(11, editor.getSelectionStart());
+        assertEquals(11, editor.getSelectionEnd());
+    }
+
+    // simulate a realistic sequence of user actions
+    @Test
+    void testInsertAfterMovingCursorWithSelection() {
+        editor.selectText(0, 5);
+        editor.setCursorPosition(11);
+
+        editor.insertText("!");
+
+        assertEquals("Hello World!", editor.getText());
+        assertEquals(12, editor.getCursorPosition());
+        assertFalse(editor.hasSelection());
+    }
 }
