@@ -6,6 +6,11 @@ import java.util.Objects;
 import java.util.logging.Logger;
 import java.util.logging.Level;
 import java.util.function.BooleanSupplier;
+import com.texteditor.history.Command;
+import com.texteditor.history.InsertCommand;
+import com.texteditor.history.DeleteCommand;
+import com.texteditor.history.ReplaceCommand;
+import com.texteditor.history.UndoRedoManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,6 +36,8 @@ public class EditorController {
     private final List<DocumentChangeListener> listeners =
             new ArrayList<>();
 
+    private final UndoRedoManager history = new UndoRedoManager();
+
     // Creates a controller for the specified editor.
     public EditorController(Editor editor) {
         this(editor, new JavaFxClipboardService());
@@ -43,47 +50,70 @@ public class EditorController {
 
     // Handles text input.
     public void handleTextInput(String text) {
-        executeEdit("Insert text", () -> editor.insertText(text));
+        int start = editor.hasSelection()
+                ? editor.getSelectionStart()
+                : editor.getCursorPosition();
+
+        int end = editor.hasSelection()
+                ? editor.getSelectionEnd()
+                : editor.getCursorPosition();
+
+        handleReplace(start, end, text);
     }
 
-    // Handles the Backspace key.
     public void handleBackspace() {
         if (editor.hasSelection()) {
-            executeEdit("Backspace selection", () ->
-                    editor.deleteText(
-                            editor.getSelectionStart(),
-                            editor.getSelectionEnd()
-                    )
+            handleReplace(
+                    editor.getSelectionStart(),
+                    editor.getSelectionEnd(),
+                    ""
             );
-        } else {
-            int position = editor.getCursorPosition();
+            return;
+        }
 
-            if (position > 0) {
-                executeEdit("Backspace", () ->
-                        editor.deleteText(position - 1, position)
-                );
-            }
+        int cursor = editor.getCursorPosition();
+
+        if (cursor > 0) {
+            handleReplace(cursor - 1, cursor, "");
         }
     }
 
-    // Handles the Delete key.
     public void handleDelete() {
         if (editor.hasSelection()) {
-            executeEdit("Delete selection", () ->
-                    editor.deleteText(
-                            editor.getSelectionStart(),
-                            editor.getSelectionEnd()
-                    )
+            handleReplace(
+                    editor.getSelectionStart(),
+                    editor.getSelectionEnd(),
+                    ""
             );
-        } else {
-            int position = editor.getCursorPosition();
-
-            if (position < editor.getLength()) {
-                executeEdit("Delete", () ->
-                        editor.deleteText(position, position + 1)
-                );
-            }
+            return;
         }
+
+        int cursor = editor.getCursorPosition();
+
+        if (cursor < editor.getLength()) {
+            handleReplace(cursor, cursor + 1, "");
+        }
+    }
+
+    // Cuts selected text and copies it to the clipboard.
+    public void handleCut() {
+        if (!editor.hasSelection()) {
+            return;
+        }
+
+        int start = editor.getSelectionStart();
+        int end = editor.getSelectionEnd();
+
+        if (!clipboard.writeText(editor.getSelectedText())) {
+            LOGGER.warning("Cut cancelled: clipboard write failed");
+            return;
+        }
+
+        handleReplace(start, end, "");
+    }
+
+    public void handlePaste() {
+        clipboard.readText().ifPresent(this::handleTextInput);
     }
 
     // Handles left arrow navigation.
@@ -138,29 +168,6 @@ public class EditorController {
         clipboard.writeText(editor.getSelectedText());
     }
 
-    // Cuts selected text and copies it to the clipboard.
-    public void handleCut() {
-        if (!editor.hasSelection()) {
-            return;
-        }
-
-        int start = editor.getSelectionStart();
-        int end = editor.getSelectionEnd();
-
-        if (!clipboard.writeText(editor.getSelectedText())) {
-            LOGGER.warning("Cut cancelled: clipboard write failed");
-            return;
-        }
-
-        executeEdit("Cut", () -> editor.deleteText(start, end));
-    }
-
-    // Inserts clipboard content.
-    public void handlePaste() {
-        clipboard.readText().ifPresent(text ->
-                executeEdit("Paste", () -> editor.insertText(text))
-        );
-    }
 
     private boolean executeEdit(
             String action,
@@ -218,9 +225,101 @@ public class EditorController {
     }
 
     public boolean handleReplace(int start, int end, String text) {
-        return executeEdit(
-                "Replace text",
-                () -> editor.replaceText(start, end, text)
-        );
+        return executeEdit("Replace text", () -> {
+
+            if (text == null) {
+                throw new IllegalArgumentException(
+                        "Text cannot be null"
+                );
+            }
+
+            if (start < 0 || end < start
+                    || end > editor.getLength()) {
+                throw new IndexOutOfBoundsException(
+                        "Invalid replacement range"
+                );
+            }
+
+            // Ignore operations that do not modify the document.
+            if (start == end && text.isEmpty()) {
+                return false;
+            }
+
+            if (end - start == text.length()
+                    && editor.getTextRange(start, end).equals(text)) {
+                return false;
+            }
+
+            Command command;
+
+            if (start == end
+                    && start == editor.getCursorPosition()
+                    && !editor.hasSelection()) {
+
+                command = new InsertCommand(editor, text);
+
+            } else if (text.isEmpty()) {
+
+                command = new DeleteCommand(editor, start, end);
+
+            } else {
+
+                command = new ReplaceCommand(
+                        editor, start, end, text
+                );
+            }
+
+            history.execute(command);
+
+            return true;
+        });
+    }
+
+    public void handleUndo() {
+        executeEdit("Undo", () -> {
+            if (!history.canUndo()) {
+                return false;
+            }
+
+            history.undo();
+
+            return true;
+        });
+    }
+
+    public void handleRedo() {
+        executeEdit("Redo", () -> {
+            if (!history.canRedo()) {
+                return false;
+            }
+
+            history.redo();
+
+            return true;
+        });
+    }
+
+    public boolean canUndo() {
+        return history.canUndo();
+    }
+
+    public boolean canRedo() {
+        return history.canRedo();
+    }
+
+    public void clearHistory() {
+        history.clear();
+    }
+
+    public boolean handleLoadDocument(String text) {
+        return executeEdit("Load document", () -> {
+            boolean modified = editor.replaceText(
+                    0, editor.getLength(), text
+            );
+
+            history.clear();
+
+            return modified;
+        });
     }
 }

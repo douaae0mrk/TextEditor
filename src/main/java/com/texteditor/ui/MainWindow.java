@@ -158,11 +158,7 @@ public class MainWindow {
 
         if (!editor.getText().equals(text)) {
 
-            boolean success = controller.handleReplace(
-                    0,
-                    editor.getLength(),
-                    text
-            );
+            boolean success = controller.handleLoadDocument(text);
 
             if (!success) {
                 showError(
@@ -172,6 +168,8 @@ public class MainWindow {
                 return;
             }
         }
+
+        controller.clearHistory();
 
         editor.setCursorPosition(0);
         editorView.refreshFromEditor();

@@ -200,4 +200,8 @@ public class Editor {
                 selection.getEnd()
         );
     }
+
+    public String getTextRange(int start, int end) {
+        return rope.substring(start, end);
+    }
 }

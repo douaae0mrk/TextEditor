@@ -173,11 +173,23 @@ public class EditorView extends BorderPane {
                 KeyEvent.KEY_PRESSED,
                 event -> {
 
-                    // Disable native undo/redo until our
-                    // Command-based history is integrated.
-                    if (event.isShortcutDown()
-                            && (event.getCode() == KeyCode.Z
-                            || event.getCode() == KeyCode.Y)) {
+                    if (!event.isShortcutDown()) {
+                        return;
+                    }
+
+                    if (event.getCode() == KeyCode.Z) {
+
+                        if (event.isShiftDown()) {
+                            redo();
+                        } else {
+                            undo();
+                        }
+
+                        event.consume();
+
+                    } else if (event.getCode() == KeyCode.Y) {
+
+                        redo();
 
                         event.consume();
                     }
@@ -187,10 +199,17 @@ public class EditorView extends BorderPane {
 
     private void configureContextMenu() {
         ContextMenu menu = new ContextMenu(
+                menuItem("Undo", this::undo),
+                menuItem("Redo", this::redo),
+
+                new SeparatorMenuItem(),
+
                 menuItem("Cut", this::cut),
                 menuItem("Copy", this::copy),
                 menuItem("Paste", this::paste),
+
                 new SeparatorMenuItem(),
+
                 menuItem("Select All", this::selectAll)
         );
 
@@ -224,5 +243,13 @@ public class EditorView extends BorderPane {
 
     public void focusEditor() {
         textArea.requestFocus();
+    }
+
+    public void undo() {
+        controller.handleUndo();
+    }
+
+    public void redo() {
+        controller.handleRedo();
     }
 }

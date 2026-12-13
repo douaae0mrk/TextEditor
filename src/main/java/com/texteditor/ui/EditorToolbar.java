@@ -22,6 +22,11 @@ public class EditorToolbar extends ToolBar {
 
                 new Separator(),
 
+                createButton("Undo", view::undo),
+                createButton("Redo", view::redo),
+
+                new Separator(),
+
                 createButton("Cut", view::cut),
                 createButton("Copy", view::copy),
                 createButton("Paste", view::paste),
