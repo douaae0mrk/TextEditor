@@ -7,7 +7,7 @@ public class RopeLeaf extends RopeNode {
     public static final int MAX_LEAF_SIZE=512;//Placeholder value
 
     // Text fragment stored in this leaf.
-    private String text;
+    private final String text;
 
     // Creates a leaf containing a text fragment.
     public RopeLeaf(String text) {

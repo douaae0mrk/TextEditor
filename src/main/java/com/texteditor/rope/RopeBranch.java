@@ -2,13 +2,12 @@
 package com.texteditor.rope;
 
 public class RopeBranch extends RopeNode {
-    private RopeNode left;
-    private RopeNode right;
+    private final RopeNode left;
+    private final RopeNode right;
 
-    // Number of characters in the left subtree.
-    private int weight;
-    private int height;
-    private int length;
+    private final int weight;
+    private final int height;
+    private final int length;
 
     // Creates a branch from two subtrees.
     public RopeBranch(RopeNode left, RopeNode right){

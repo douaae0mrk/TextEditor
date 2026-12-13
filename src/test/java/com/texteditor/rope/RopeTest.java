@@ -270,13 +270,22 @@ class RopeTest {
     }
 
     @Test
-    void deleteInvalidRangeDoesNothing() {
+    void deleteInvalidRangeDoesNotModifyRope() {
 
         Rope rope = new Rope("HELLO");
 
-        rope.delete(-1, 2);
-        rope.delete(2, 10);
-        rope.delete(4, 2);
+        assertThrows(IndexOutOfBoundsException.class,
+                () -> rope.delete(-1, 2));
+
+        assertEquals("HELLO", rope.toString());
+
+        assertThrows(IndexOutOfBoundsException.class,
+                () -> rope.delete(2, 10));
+
+        assertEquals("HELLO", rope.toString());
+
+        assertThrows(IndexOutOfBoundsException.class,
+                () -> rope.delete(4, 2));
 
         assertEquals("HELLO", rope.toString());
     }
@@ -517,5 +526,167 @@ class RopeTest {
 
         assertLeavesRespectMaximumSize(branch.getLeft());
         assertLeavesRespectMaximumSize(branch.getRight());
+    }
+    @Test
+    void shouldReplaceTextInMiddle() {
+
+        Rope rope = new Rope("Hello World");
+
+        rope.replace(6, 11, "Java");
+
+        assertEquals("Hello Java", rope.toString());
+        assertEquals(10, rope.length());
+    }
+
+    @Test
+    void shouldReplaceWithLongerText() {
+
+        Rope rope = new Rope("ABC");
+
+        rope.replace(1, 2, "XYZ");
+
+        assertEquals("AXYZC", rope.toString());
+    }
+
+    @Test
+    void shouldReplaceWithShorterText() {
+
+        Rope rope = new Rope("ABCDE");
+
+        rope.replace(1, 4, "X");
+
+        assertEquals("AXE", rope.toString());
+    }
+
+    @Test
+    void shouldSupportEmptyRangeForInsertion() {
+
+        Rope rope = new Rope("AC");
+
+        rope.replace(1, 1, "B");
+
+        assertEquals("ABC", rope.toString());
+    }
+
+    @Test
+    void shouldSupportEmptyTextForDeletion() {
+
+        Rope rope = new Rope("ABCDE");
+
+        rope.replace(1, 4, "");
+
+        assertEquals("AE", rope.toString());
+    }
+
+    @Test
+    void shouldReplaceEntireDocument() {
+
+        Rope rope = new Rope("Hello");
+
+        rope.replace(0, rope.length(), "World");
+
+        assertEquals("World", rope.toString());
+    }
+
+    @Test
+    void shouldReplaceEntireDocumentWithEmptyText() {
+
+        Rope rope = new Rope("Hello");
+
+        rope.replace(0, rope.length(), "");
+
+        assertTrue(rope.isEmpty());
+        assertNull(rope.getRoot());
+    }
+
+    @Test
+    void shouldReplaceInEmptyRope() {
+
+        Rope rope = new Rope();
+
+        rope.replace(0, 0, "Hello");
+
+        assertEquals("Hello", rope.toString());
+    }
+    @Test
+    void shouldPreserveRootWhenRangeIsInvalid() {
+
+        Rope rope = new Rope("Hello World");
+
+        RopeNode originalRoot = rope.getRoot();
+
+        assertThrows(
+                IndexOutOfBoundsException.class,
+                () -> rope.replace(-1, 5, "Java")
+        );
+
+        assertThrows(
+                IndexOutOfBoundsException.class,
+                () -> rope.replace(0, 100, "Java")
+        );
+
+        assertThrows(
+                IndexOutOfBoundsException.class,
+                () -> rope.replace(8, 3, "Java")
+        );
+
+        assertEquals("Hello World", rope.toString());
+        assertSame(originalRoot, rope.getRoot());
+    }
+
+    @Test
+    void shouldPreserveRootWhenReplacementTextIsNull() {
+
+        Rope rope = new Rope("Hello World");
+
+        RopeNode originalRoot = rope.getRoot();
+
+        assertThrows(
+                NullPointerException.class,
+                () -> rope.replace(6, 11, null)
+        );
+
+        assertEquals("Hello World", rope.toString());
+        assertSame(originalRoot, rope.getRoot());
+    }
+
+    @Test
+    void shouldPreserveRootForEmptyReplacement() {
+
+        Rope rope = new Rope("Hello");
+
+        RopeNode originalRoot = rope.getRoot();
+
+        rope.replace(2, 2, "");
+
+        assertSame(originalRoot, rope.getRoot());
+        assertEquals("Hello", rope.toString());
+    }
+    @Test
+    void shouldNotModifySharedNodesDuringReplacement() {
+
+        String original = "A".repeat(512)
+                + "B".repeat(512)
+                + "C".repeat(512);
+
+        Rope rope = new Rope(original);
+
+        Rope shared = new Rope();
+        shared.concatenate(rope);
+
+        RopeNode originalRoot = rope.getRoot();
+
+        assertSame(originalRoot, shared.getRoot());
+
+        rope.replace(400, 700, "XYZ");
+
+        String expected = original.substring(0, 400)
+                + "XYZ"
+                + original.substring(700);
+
+        assertEquals(expected, rope.toString());
+
+        assertEquals(original, shared.toString());
+        assertSame(originalRoot, shared.getRoot());
     }
 }
