@@ -52,10 +52,7 @@ public class EditorView extends BorderPane {
 
         textArea.setWrapText(false);
 
-        textArea.setStyle(
-                "-fx-font-family: 'Consolas';" +
-                        "-fx-font-size: 14px;"
-        );
+        textArea.getStyleClass().add("editor-text-area");
 
         textArea.setPromptText("Start typing...");
 

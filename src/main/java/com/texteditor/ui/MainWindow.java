@@ -60,6 +60,12 @@ public class MainWindow {
 
         Scene scene = new Scene(root, 1000, 650);
 
+        scene.getStylesheets().add(
+                getClass()
+                        .getResource("/styles/editor.css")
+                        .toExternalForm()
+        );
+
         stage.setMinWidth(600);
         stage.setMinHeight(400);
         stage.setScene(scene);
