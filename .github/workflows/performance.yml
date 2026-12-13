@@ -1,0 +1,312 @@
+
+name: Performance Benchmark
+
+on:
+  pull_request:
+    types: [labeled]
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: performance-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  benchmark:
+    name: Rope vs StringBuilder - 5 MiB
+
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      github.event.label.name == 'run-benchmark'
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Build benchmark JAR
+        run: mvn -B clean package -DskipTests
+
+      - name: Verify benchmark JAR
+        run: |
+          test -f target/benchmarks.jar
+          java -jar target/benchmarks.jar -l
+
+      - name: Run JMH benchmarks
+        run: |
+          java -jar target/benchmarks.jar \
+            -p documentSize=5242880 \
+            -wi 3 \
+            -i 5 \
+            -f 2 \
+            -w 1s \
+            -r 1s \
+            -rf json \
+            -rff benchmark-results.json \
+            -foe true
+
+      - name: Generate benchmark report
+        run: |
+          python3 - <<'PY'
+          import json
+          import math
+          import os
+          from pathlib import Path
+
+          with open("benchmark-results.json", encoding="utf-8") as file:
+              results = json.load(file)
+
+          measurements = {}
+
+          for result in results:
+              name = result["benchmark"].split(".")[-1]
+
+              if result["mode"] != "avgt":
+                  raise ValueError(f"Unexpected benchmark mode: {name}")
+
+              if int(result["params"]["documentSize"]) != 5242880:
+                  raise ValueError(f"Unexpected document size: {name}")
+
+              if name in measurements:
+                  raise ValueError(f"Duplicate benchmark: {name}")
+
+              metric = result["primaryMetric"]
+
+              measurements[name] = {
+                  "score": metric["score"],
+                  "error": metric.get("scoreError"),
+                  "unit": metric["scoreUnit"]
+              }
+
+          operations = [
+              ("SingleCharInsert", "Single-character insertion"),
+              ("Delete", "Deletion (1000 characters)"),
+              ("Insert", "Large insertion"),
+              ("Concatenate", "Concatenation"),
+              ("Construction", "Construction"),
+              ("CharAt", "Character access"),
+              ("Substring", "Substring"),
+              ("Length", "Length"),
+              ("ToString", "ToString")
+          ]
+
+          rope_operations = [
+              ("Height", "Tree height"),
+              ("Snapshot", "Snapshot creation"),
+              ("Statistics", "Statistics calculation"),
+              ("SnapshotAndStatistics", "Snapshot and statistics")
+          ]
+
+          required_names = {
+              prefix + operation
+              for operation, _ in operations
+              for prefix in ("benchmarkRope", "benchmarkStringBuilder")
+          }
+
+          required_names.update(
+              "benchmarkRope" + operation
+              for operation, _ in rope_operations
+          )
+
+          missing = required_names - measurements.keys()
+
+          if missing:
+              raise ValueError(
+                  "Missing benchmarks: " + ", ".join(sorted(missing))
+              )
+
+          factors = {
+              "ns/op": 0.001,
+              "us/op": 1,
+              "µs/op": 1,
+              "ms/op": 1000,
+              "s/op": 1000000
+          }
+
+          def convert(metric, field):
+              value = metric.get(field)
+
+              if value is None:
+                  return math.nan
+
+              return float(value) * factors[metric["unit"]]
+
+          def format_metric(metric):
+              score = convert(metric, "score")
+              error = convert(metric, "error")
+
+              if not math.isfinite(score) or score <= 0:
+                  raise ValueError("Invalid benchmark score")
+
+              if not math.isfinite(error):
+                  return f"{score:.6f} (error unavailable)"
+
+              return f"{score:.6f} ± {error:.6f}"
+
+          lines = [
+              "## Automated JMH Performance Report",
+              "",
+              "### Configuration",
+              "",
+              "- Document size: 5,242,880 characters",
+              "- Input: ASCII text (5 MiB equivalent)",
+              "- Java: 17",
+              "- JMH: 1.37",
+              "- Runner: GitHub Actions Ubuntu",
+              "- Warm-up: 3 iterations of 1 second",
+              "- Measurement: 5 iterations of 1 second",
+              "- Forks: 2",
+              "- Mode: Average execution time",
+              "- Commit: `" + os.environ["GITHUB_SHA"] + "`",
+              "- Lower execution time is better.",
+              "",
+              "### Rope vs StringBuilder",
+              "",
+              "| Operation | Rope (µs/op) | StringBuilder (µs/op) | Rope speedup |",
+              "|---|---:|---:|---:|"
+          ]
+
+          for operation, label in operations:
+              rope = measurements["benchmarkRope" + operation]
+              builder = measurements["benchmarkStringBuilder" + operation]
+
+              rope_time = convert(rope, "score")
+              builder_time = convert(builder, "score")
+
+              if (
+                  rope_time <= 0
+                  or builder_time <= 0
+                  or not math.isfinite(rope_time)
+                  or not math.isfinite(builder_time)
+              ):
+                  speedup = "N/A"
+              else:
+                  speedup = f"{builder_time / rope_time:.2f}x"
+
+              lines.append(
+                  f"| {label} | "
+                  f"{format_metric(rope)} | "
+                  f"{format_metric(builder)} | "
+                  f"{speedup} |"
+              )
+
+          lines.extend([
+              "",
+              "### Rope-specific measurements",
+              "",
+              "| Operation | Average (µs/op) |",
+              "|---|---:|"
+          ])
+
+          for operation, label in rope_operations:
+              metric = measurements["benchmarkRope" + operation]
+
+              lines.append(
+                  f"| {label} | {format_metric(metric)} |"
+              )
+
+          lines.extend([
+              "",
+              "### Interpretation",
+              "",
+              "- Speedup = StringBuilder time / Rope time.",
+              "- A speedup above 1 means Rope has a lower measured average.",
+              "- A speedup below 1 means StringBuilder has a lower measured average.",
+              "- Error margins are reported by JMH.",
+              "- Results may vary with hardware and JVM conditions.",
+              "- These measurements are from CI, not the original local experiment.",
+              "- Raw JSON results are available in the workflow artifacts."
+          ])
+
+          report = "\n".join(lines)
+
+          Path("benchmark-report.md").write_text(
+              report,
+              encoding="utf-8"
+          )
+
+          print(report)
+          PY
+
+      - name: Publish workflow summary
+        run: cat benchmark-report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload benchmark results
+        uses: actions/upload-artifact@v4
+        with:
+          name: jmh-performance-results
+          path: |
+            benchmark-results.json
+            benchmark-report.md
+          retention-days: 30
+          if-no-files-found: error
+
+  report:
+    name: Publish performance report to PR
+
+    needs: benchmark
+
+    if: >
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: Download benchmark report
+        uses: actions/download-artifact@v4
+        with:
+          name: jmh-performance-results
+
+      - name: Create or update pull request comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          MARKER="<!-- automated-jmh-report -->"
+
+          {
+            echo "$MARKER"
+            cat benchmark-report.md
+            echo ""
+            echo ""
+            echo "[GitHub Actions run](https://github.com/$REPOSITORY/actions/runs/$RUN_ID)"
+          } > pr-comment.md
+
+          COMMENT_ID=$(gh api \
+            "repos/$REPOSITORY/issues/$PR_NUMBER/comments" \
+            --paginate \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- automated-jmh-report -->"))) | .id' \
+            | head -n 1)
+
+          if [ -n "$COMMENT_ID" ]; then
+            gh api \
+              --method PATCH \
+              "repos/$REPOSITORY/issues/comments/$COMMENT_ID" \
+              -F body=@pr-comment.md
+          else
+            gh pr comment "$PR_NUMBER" \
+              --repo "$REPOSITORY" \
+              --body-file pr-comment.md
+          fi

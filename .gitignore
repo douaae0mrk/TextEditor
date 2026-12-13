@@ -1,20 +1,40 @@
-# Maven
+
+# Maven build output
 target/
 dependency-reduced-pom.xml
 
-# Java
+# Java compiled files
 *.class
+
+# Package and archive files
 *.jar
-*.log
+*.war
+*.nar
+*.ear
+*.zip
+*.tar.gz
+*.rar
+
+# Generated benchmark outputs
+benchmark-results.json
+benchmark-scaling-results.json
+benchmark-report.md
 
 # IntelliJ IDEA
 .idea/
 *.iml
 
-# JVM crash reports
+# Logs and JVM crash reports
+*.log
 hs_err_pid*
 replay_pid*
 
-# OS files
+# BlueJ
+*.ctxt
+
+# Mobile Tools for Java
+.mtj.tmp/
+
+# Operating system files
 .DS_Store
 Thumbs.db
