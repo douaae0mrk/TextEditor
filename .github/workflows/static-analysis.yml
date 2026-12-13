@@ -1,0 +1,118 @@
+name: Static Analysis
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-analysis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Run Checkstyle
+        run: >-
+          mvn -B org.apache.maven.plugins:maven-checkstyle-plugin:3.6.0:check
+          -Dcheckstyle.config.location=google_checks.xml
+          -Dcheckstyle.failOnViolation=false
+          -Dcheckstyle.excludeGeneratedSources=true
+          -Dcheckstyle.output.file=target/checkstyle-result.xml
+
+      - name: Publish Checkstyle annotations
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          def escape(value):
+              return str(value).replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+
+          def prop(value):
+              return escape(value).replace(':', '%3A').replace(',', '%2C')
+
+          root = ET.parse('target/checkstyle-result.xml').getroot()
+          findings = []
+          for file in root.findall('file'):
+              path = Path(file.attrib['name']).resolve().relative_to(Path.cwd()).as_posix()
+              for error in file.findall('error'):
+                  if error.get('severity') != 'ignore':
+                      findings.append((path, max(1, int(error.get('line', '1'))), error.get('message', 'Style violation')))
+          for path, line, message in findings[:10]:
+              print(f'::warning file={prop(path)},line={line},title=Checkstyle::{escape(message)}')
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              summary.write(f'### Checkstyle\n\n{len(findings)} findings; up to 10 inline annotations. Full XML report is attached.\n\n')
+          PY
+
+      - name: Run SpotBugs
+        if: always()
+        run: |
+          mkdir -p target
+          cat > target/spotbugs-exclude.xml <<'XML'
+          <FindBugsFilter>
+              <Match><Class name="~.*\.jmh_generated\..*"/></Match>
+          </FindBugsFilter>
+          XML
+          mvn -B compile com.github.spotbugs:spotbugs-maven-plugin:4.9.3.0:spotbugs \
+            -Dspotbugs.effort=Max \
+            -Dspotbugs.threshold=Medium \
+            -Dspotbugs.xmlOutput=true \
+            -Dspotbugs.outputXmlFilename=spotbugsXml.xml \
+            -Dspotbugs.excludeFilterFile="$PWD/target/spotbugs-exclude.xml"
+
+      - name: Publish SpotBugs annotations
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          def escape(value):
+              return str(value).replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+
+          def prop(value):
+              return escape(value).replace(':', '%3A').replace(',', '%2C')
+
+          root = ET.parse('target/spotbugsXml.xml').getroot()
+          findings = []
+          for bug in root.findall('.//BugInstance'):
+              message = bug.findtext('LongMessage') or bug.findtext('ShortMessage') or bug.get('type', 'Potential bug')
+              sources = bug.findall('SourceLine') + bug.findall('.//SourceLine')
+              for source in sources:
+                  path = Path('src/main/java') / source.get('sourcepath', '')
+                  if path.is_file():
+                      findings.append((path.as_posix(), max(1, int(source.get('start', '1'))), bug.get('type', 'SpotBugs'), message))
+                      break
+              else:
+                  findings.append((None, 1, bug.get('type', 'SpotBugs'), message))
+          for path, line, kind, message in findings[:10]:
+              location = f'file={prop(path)},line={line},' if path else ''
+              print(f'::warning {location}title={prop("SpotBugs: " + kind)}::{escape(message)}')
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              summary.write(f'### SpotBugs\n\n{len(findings)} findings; up to 10 inline annotations. Full XML report is attached.\n\n')
+          PY
+
+      - name: Upload static analysis reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: static-analysis-reports
+          path: |
+            target/checkstyle-result.xml
+            target/spotbugsXml.xml
+          if-no-files-found: error
