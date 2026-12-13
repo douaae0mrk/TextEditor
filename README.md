@@ -159,6 +159,39 @@ mvn clean package -DskipTests
 java -jar target/benchmarks.jar
 ```
 
+### Automated JMH Performance Report
+
+The project includes a dedicated GitHub Actions workflow
+(`performance.yml`) for automated performance benchmarking.
+
+The workflow executes JMH benchmarks to evaluate the
+performance of the Rope data structure and compare it
+against StringBuilder.
+
+It automates:
+
+- Benchmark compilation and execution.
+- Collection of performance measurements.
+- Performance and scalability analysis.
+- Generation of benchmark results and reports.
+- Publication of results as downloadable workflow artifacts.
+
+To access the performance report:
+
+1. Open the repository on GitHub.
+2. Navigate to the Actions tab.
+3. Select the performance benchmarking workflow.
+4. Open a successful workflow execution.
+5. Download the generated benchmark artifacts.
+
+The generated JSON benchmark results can also be imported
+into the application's Performance Benchmarks interface
+for graphical visualization and comparison.
+
+The performance workflow is separated from the standard
+CI pipeline to avoid running computationally expensive
+benchmarks on every code modification.
+
 ### Keyboard Shortcuts
 
 | Shortcut | Operation |
@@ -174,5 +207,7 @@ java -jar target/benchmarks.jar
 | Ctrl + V | Paste |
 | Ctrl + A | Select All |
 | Ctrl + F | Find |
+
+
 
 
