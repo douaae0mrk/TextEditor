@@ -5,6 +5,8 @@ import com.texteditor.editor.Editor;
 import com.texteditor.editor.EditorController;
 import com.texteditor.editor.PlainText;
 
+import com.texteditor.spellchecker.SpellChecker;
+
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
@@ -26,8 +28,10 @@ public class EditorView extends BorderPane {
 
     private boolean synchronizing = false;
 
-    public EditorView(Editor editor,
-                      EditorController controller) {
+    public EditorView(
+            Editor editor,
+            EditorController controller,
+            SpellChecker spellChecker) {
 
         this.editor = editor;
         this.controller = controller;
@@ -64,7 +68,7 @@ public class EditorView extends BorderPane {
                 this::refreshFromEditor
         );
 
-        configureContextMenu();
+        configureContextMenu(spellChecker);
         configureKeyboard();
 
         setCenter(textArea);
@@ -194,7 +198,9 @@ public class EditorView extends BorderPane {
         );
     }
 
-    private void configureContextMenu() {
+    private void configureContextMenu(
+            SpellChecker spellChecker) {
+
         ContextMenu menu = new ContextMenu(
                 menuItem("Undo", this::undo),
                 menuItem("Redo", this::redo),
@@ -207,7 +213,15 @@ public class EditorView extends BorderPane {
 
                 new SeparatorMenuItem(),
 
-                menuItem("Select All", this::selectAll)
+                menuItem("Select All", this::selectAll),
+
+                new SeparatorMenuItem(),
+
+                new SpellCheckMenu(
+                        editor,
+                        controller,
+                        spellChecker
+                )
         );
 
         textArea.setContextMenu(menu);

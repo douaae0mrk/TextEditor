@@ -6,16 +6,19 @@ import com.texteditor.editor.EditorController;
 import com.texteditor.editor.clipboard.JavaFxClipboardService;
 import com.texteditor.io.FileManager;
 import com.texteditor.rope.Rope;
+import com.texteditor.spellchecker.SpellChecker;
 import com.texteditor.ui.EditorView;
 import com.texteditor.ui.MainWindow;
 
 import javafx.application.Application;
 import javafx.stage.Stage;
 
+import java.io.IOException;
+
 public class Main extends Application {
 
     @Override
-    public void start(Stage stage) {
+    public void start(Stage stage) throws IOException {
 
         Rope rope = new Rope();
 
@@ -29,8 +32,14 @@ public class Main extends Application {
 
         FileManager fileManager = new FileManager();
 
+        SpellChecker spellChecker = new SpellChecker();
+
         EditorView editorView =
-                new EditorView(editor, controller);
+                new EditorView(
+                        editor,
+                        controller,
+                        spellChecker
+                );
 
         MainWindow window = new MainWindow(
                 stage,
