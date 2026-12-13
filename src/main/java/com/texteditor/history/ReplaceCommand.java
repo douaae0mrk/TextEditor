@@ -39,7 +39,7 @@ public class ReplaceCommand implements Command {
                 previousCursorPosition= editor.getCursorPosition();
                 previousSelectionEnd= editor.getSelectionEnd();
                 previousSelectionStart= editor.getSelectionStart();
-                oldText  = editor.getText().substring(start, end);
+                oldText = editor.getTextRange(start, end);
                 editor.replaceText(start,end,newText);
                 state= State.EXECUTED;
             }else{
@@ -52,12 +52,13 @@ public class ReplaceCommand implements Command {
     public void undo(){
         if(state == State.EXECUTED){
             editor.replaceText(start,start+newText.length(),oldText);
-            if(previousSelectionStart!=previousSelectionEnd) {
-                editor.selectText(previousSelectionStart,previousSelectionEnd);
+            if (previousSelectionStart != previousSelectionEnd) {
+                editor.selectText(
+                        previousSelectionStart,
+                        previousSelectionEnd
+                );
+            } else {
                 editor.setCursorPosition(previousCursorPosition);
-            }else {
-                editor.setCursorPosition(previousCursorPosition);
-                editor.clearSelection();
             }
             state= State.UNDONE;
         }else {

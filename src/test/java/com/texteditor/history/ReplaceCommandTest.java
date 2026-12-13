@@ -302,9 +302,8 @@ class ReplaceCommandTest {
     }
 
     @Test
-    void testUndoRestoresIndependentCursorAndSelection() {
+    void testUndoRestoresSelectionOutsideReplacementRange() {
         editor.selectText(0, 5);
-        editor.setCursorPosition(2);
 
         Command command =
                 new ReplaceCommand(editor, 5, 10, "Java");
@@ -316,8 +315,10 @@ class ReplaceCommandTest {
         assertTrue(editor.hasSelection());
         assertEquals(0, editor.getSelectionStart());
         assertEquals(5, editor.getSelectionEnd());
-        assertEquals(2, editor.getCursorPosition());
+        assertEquals(5, editor.getCursorPosition());
     }
+
+
 
     @Test
     void testUndoAfterCursorMovement() {

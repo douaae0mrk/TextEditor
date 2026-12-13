@@ -1,26 +1,50 @@
+
 package com.texteditor.ui;
 
+import javafx.scene.control.Button;
+import javafx.scene.control.Separator;
 import javafx.scene.control.ToolBar;
-import com.texteditor.editor.EditorController;
 
 public class EditorToolbar extends ToolBar {
 
-    private final EditorController controller;
+    public EditorToolbar(
+            EditorView view,
+            Runnable onNew,
+            Runnable onOpen,
+            Runnable onSave,
+            Runnable onSaveAs) {
 
-    public EditorToolbar(EditorController controller) {
-        this.controller = controller;
-        throw new UnsupportedOperationException("Not implemented yet");
+        getItems().addAll(
+                createButton("New", onNew),
+                createButton("Open", onOpen),
+                createButton("Save", onSave),
+                createButton("Save As", onSaveAs),
+
+                new Separator(),
+
+                createButton("Undo", view::undo),
+                createButton("Redo", view::redo),
+
+                new Separator(),
+
+                createButton("Cut", view::cut),
+                createButton("Copy", view::copy),
+                createButton("Paste", view::paste),
+
+                new Separator(),
+
+                createButton("Select All", view::selectAll)
+        );
     }
 
-    public void initialize() {
-        throw new UnsupportedOperationException("Not implemented yet");
-    }
+    private Button createButton(String title,
+                                Runnable action) {
 
-    public void setUndoEnabled(boolean enabled) {
-        throw new UnsupportedOperationException("Not implemented yet");
-    }
+        Button button = new Button(title);
 
-    public void setRedoEnabled(boolean enabled) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        button.setFocusTraversable(false);
+        button.setOnAction(event -> action.run());
+
+        return button;
     }
 }

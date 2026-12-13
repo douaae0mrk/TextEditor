@@ -1,0 +1,68 @@
+
+name: Text Editor Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Build and test
+        run: mvn -B clean verify
+
+      - name: Copy runtime dependencies
+        run: >
+          mvn -B dependency:copy-dependencies
+          "-DincludeScope=runtime"
+          "-DoutputDirectory=target/release/lib"
+
+      - name: Prepare application distribution
+        shell: pwsh
+        run: |
+          Copy-Item target/text-editor-1.0-SNAPSHOT.jar `
+            target/release/text-editor.jar
+
+          Copy-Item scripts/run-editor.bat `
+            target/release/run-editor.bat
+
+          Compress-Archive `
+            -Path target/release/* `
+            -DestinationPath target/TextEditor-windows.zip `
+            -Force
+
+      - name: Upload application artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TextEditor-windows
+          path: target/TextEditor-windows.zip
+          if-no-files-found: error
+
+      - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          gh release create "$env:GITHUB_REF_NAME" `
+            target/TextEditor-windows.zip `
+            --verify-tag `
+            --generate-notes

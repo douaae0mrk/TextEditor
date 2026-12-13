@@ -463,7 +463,6 @@ class UndoRedoManagerTest {
         assertEquals("AB", editor.getText());
         assertHistory(2, 0);
     }
-
     @Test
     void testUndoRestoresOriginalSelection() {
         manager.execute(
@@ -471,7 +470,6 @@ class UndoRedoManagerTest {
         );
 
         editor.selectText(5, 10);
-        editor.setCursorPosition(7);
 
         manager.execute(
                 new ReplaceCommand(editor, 5, 10, "Java")
@@ -487,7 +485,7 @@ class UndoRedoManagerTest {
         assertTrue(editor.hasSelection());
         assertEquals(5, editor.getSelectionStart());
         assertEquals(10, editor.getSelectionEnd());
-        assertEquals(7, editor.getCursorPosition());
+        assertEquals(10, editor.getCursorPosition());
         assertHistory(1, 1);
 
         manager.redo();
@@ -497,6 +495,7 @@ class UndoRedoManagerTest {
         assertEquals(9, editor.getCursorPosition());
         assertHistory(2, 0);
     }
+
 
     // Helper method for checking both history stacks.
     private void assertHistory(int undoCount, int redoCount) {

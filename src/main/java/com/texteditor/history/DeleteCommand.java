@@ -29,7 +29,7 @@ public class DeleteCommand implements Command {
                 previousCursorPosition= editor.getCursorPosition();
                 previousSelectionEnd= editor.getSelectionEnd();
                 previousSelectionStart= editor.getSelectionStart();
-                deletedText  = editor.getText().substring(start, end);
+                deletedText  = editor.getTextRange(start, end);
                 editor.deleteText(start,end);
                 state= State.EXECUTED;
             }else{
@@ -43,13 +43,13 @@ public class DeleteCommand implements Command {
     public void undo(){
         if(state == State.EXECUTED){
             editor.replaceText(start,start,deletedText);
-            if(previousSelectionStart!=previousSelectionEnd) {
-                editor.selectText(previousSelectionStart,previousSelectionEnd);
+            if (previousSelectionStart != previousSelectionEnd) {
+                editor.selectText(
+                        previousSelectionStart,
+                        previousSelectionEnd
+                );
+            } else {
                 editor.setCursorPosition(previousCursorPosition);
-
-            }else {
-                editor.setCursorPosition(previousCursorPosition);
-                editor.clearSelection();
             }
             state= State.UNDONE;
         }else {

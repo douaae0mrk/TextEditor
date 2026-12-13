@@ -30,44 +30,55 @@ public class Editor {
 
     // Inserts text at the cursor position.
     // If text is selected, it replaces the selection.
-    public void insertText(String text) {
-        if (text == null) {
-            throw new IllegalArgumentException("Text cannot be null");
-        }
-
-        int position = cursor.getPosition();
-
-        // Replace selected text if there is an active selection.
+    public boolean insertText(String text) {
         if (hasSelection()) {
-            position = selection.getStart();
-            rope.delete(selection.getStart(), selection.getEnd());
+            return replaceText(
+                    selection.getStart(),
+                    selection.getEnd(),
+                    text
+            );
+        } else {
+            int position = cursor.getPosition();
+
+            return replaceText(position, position, text);
         }
-
-        rope.insert(position, text);
-
-        setCursorPosition(position + text.length());
-        clearSelection();
     }
 
     // Deletes the text between start and end (end exclusive).
-    public void deleteText(int start, int end) {
-        rope.delete(start, end);
-
-        setCursorPosition(start);
-        clearSelection();
+    public boolean deleteText(int start, int end) {
+        return replaceText(start, end, "");
     }
 
     // Replaces the text between start and end with the provided text.
-    public void replaceText(int start, int end, String text) {
+    public boolean replaceText(int start, int end, String text) {
         if (text == null) {
             throw new IllegalArgumentException("Text cannot be null");
         }
 
-        rope.delete(start, end);
-        rope.insert(start, text);
+        if (start < 0 || end < start || end > rope.length()) {
+            throw new IndexOutOfBoundsException("Invalid range");
+        }
+
+        if (start == end && text.isEmpty()) {
+            return false;
+        }
+
+        if (end - start == text.length()
+                && rope.substring(start, end).equals(text)) {
+            return false;
+        }
+
+        if (start == end) {
+            rope.insert(start, text);
+        } else if (text.isEmpty()) {
+            rope.delete(start, end);
+        } else {
+            rope.replace(start, end, text);
+        }
 
         setCursorPosition(start + text.length());
-        clearSelection();
+
+        return true;
     }
 
     // Returns the complete text stored in the editor.
@@ -102,19 +113,41 @@ public class Editor {
         }
 
         cursor.setPosition(position);
+        clearSelection();
     }
 
-    // Moves the cursor one position to the left.
+    /**
+     * Moves the cursor one position to the left.
+     * If a selection exists, collapses it to its start.
+     * Does nothing when the cursor is already at the
+     * beginning of the document and no selection exists.
+     */
     public void moveCursorLeft() {
+        if (hasSelection()) {
+            setCursorPosition(selection.getStart());
+            return;
+        }
+
         cursor.moveLeft();
         clearSelection();
     }
 
-    // Moves the cursor one position to the right.
+    /**
+     * Moves the cursor one position to the right.
+     * If a selection exists, collapses it to its end.
+     * Does nothing when the cursor is already at the
+     * end of the document and no selection exists.
+     */
     public void moveCursorRight() {
+        if (hasSelection()) {
+            setCursorPosition(selection.getEnd());
+            return;
+        }
+
         if (cursor.getPosition() < rope.length()) {
             cursor.moveRight();
         }
+
         clearSelection();
     }
 
@@ -137,7 +170,7 @@ public class Editor {
         }
 
         selection.setSelection(start, end);
-        setCursorPosition(end);
+        cursor.setPosition(end);
     }
 
     // Returns true if text is currently selected.
@@ -148,5 +181,27 @@ public class Editor {
     // Clears the current selection at the cursor position.
     public void clearSelection() {
         selection.clear(cursor.getPosition());
+    }
+
+    /**
+     * Returns the currently selected text without reconstructing
+     * the entire document.
+     *
+     * @return the selected text, or an empty string if no
+     *         selection exists
+     */
+    public String getSelectedText() {
+        if (!hasSelection()) {
+            return "";
+        }
+
+        return rope.substring(
+                selection.getStart(),
+                selection.getEnd()
+        );
+    }
+
+    public String getTextRange(int start, int end) {
+        return rope.substring(start, end);
     }
 }
