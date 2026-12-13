@@ -263,4 +263,9 @@ public class EditorView extends BorderPane {
     public void redo() {
         controller.handleRedo();
     }
+
+    public void selectRange(int start, int end) {
+        textArea.requestFocus();
+        textArea.selectRange(start, end);
+    }
 }

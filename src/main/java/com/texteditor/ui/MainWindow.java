@@ -65,10 +65,21 @@ public class MainWindow {
 
         BorderPane root = new BorderPane();
 
-        root.setTop(new VBox(
-                createViewMenu(root, rope),
-                toolbar
-        ));
+        FindReplaceBar searchBar = new FindReplaceBar(
+                editor,
+                controller,
+                editorView
+        );
+
+        MenuBar menuBar = createViewMenu(root, rope);
+
+        menuBar.getMenus().add(
+                0, createSearchMenu(searchBar)
+        );
+
+        root.setTop(new VBox(menuBar, toolbar));
+
+        root.setBottom(searchBar);
         root.setCenter(editorView);
 
         Scene scene = new Scene(root, 1000, 650);
@@ -422,6 +433,41 @@ public class MainWindow {
 
         benchmarkStage.show();
         benchmarkStage.toFront();
+    }
+
+    private Menu createSearchMenu(FindReplaceBar searchBar) {
+
+        MenuItem find = new MenuItem("Find");
+
+        find.setAccelerator(
+                new KeyCodeCombination(
+                        KeyCode.F,
+                        KeyCombination.SHORTCUT_DOWN
+                )
+        );
+
+        find.setOnAction(
+                event -> searchBar.open(false)
+        );
+
+        MenuItem replace = new MenuItem("Replace");
+
+        replace.setAccelerator(
+                new KeyCodeCombination(
+                        KeyCode.H,
+                        KeyCombination.SHORTCUT_DOWN
+                )
+        );
+
+        replace.setOnAction(
+                event -> searchBar.open(true)
+        );
+
+        Menu search = new Menu("Search");
+
+        search.getItems().addAll(find, replace);
+
+        return search;
     }
 
 }
