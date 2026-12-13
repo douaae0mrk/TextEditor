@@ -1,4 +1,3 @@
-
 package com.texteditor.ui;
 
 import com.texteditor.editor.Editor;
@@ -9,6 +8,7 @@ import com.texteditor.io.FileManager;
 import com.texteditor.rope.Rope;
 
 import javafx.scene.control.CheckMenuItem;
+import javafx.scene.control.SplitPane;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
@@ -37,6 +37,8 @@ public class MainWindow {
     private final EditorView editorView;
     private final FileManager fileManager;
     private Stage benchmarkStage;
+    private double inspectorDividerPosition = 0.62;
+    private RopeVisualizationWindow visualizationWindow;
 
     private Path currentFile;
     private boolean modified = false;
@@ -71,7 +73,11 @@ public class MainWindow {
                 editorView
         );
 
-        MenuBar menuBar = createViewMenu(root, rope);
+        SplitPane editorSplit = new SplitPane(editorView);
+        editorSplit.getStyleClass().add("editor-split-pane");
+        editorView.setMinWidth(220);
+
+        MenuBar menuBar = createViewMenu(editorSplit, rope);
 
         menuBar.getMenus().add(
                 0, createSearchMenu(searchBar)
@@ -80,23 +86,21 @@ public class MainWindow {
         root.setTop(new VBox(menuBar, toolbar));
 
         root.setBottom(searchBar);
-        root.setCenter(editorView);
+        root.setCenter(editorSplit);
 
         Scene scene = new Scene(root, 1000, 650);
 
-        scene.getStylesheets().add(
-                getClass()
-                        .getResource("/styles/editor.css")
-                        .toExternalForm()
-        );
+        scene.getStylesheets().add(editorStylesheet());
 
         stage.setMinWidth(600);
         stage.setMinHeight(400);
         stage.setScene(scene);
 
         controller.addDocumentChangeListener(() -> {
-            modified = true;
-            updateTitle();
+            if (!modified) {
+                modified = true;
+                updateTitle();
+            }
         });
 
         stage.setOnCloseRequest(event -> {
@@ -261,6 +265,7 @@ public class MainWindow {
         );
 
         alert.initOwner(stage);
+        alert.getDialogPane().getStylesheets().add(editorStylesheet());
         alert.setTitle("Unsaved changes");
         alert.setHeaderText(
                 "The current document has unsaved changes."
@@ -316,11 +321,16 @@ public class MainWindow {
         Alert alert = new Alert(Alert.AlertType.ERROR);
 
         alert.initOwner(stage);
+        alert.getDialogPane().getStylesheets().add(editorStylesheet());
         alert.setTitle(title);
         alert.setHeaderText(title);
         alert.setContentText(message);
 
         alert.showAndWait();
+    }
+
+    private String editorStylesheet() {
+        return getClass().getResource("/styles/editor.css").toExternalForm();
     }
 
     private void configureShortcuts(Scene scene) {
@@ -365,67 +375,71 @@ public class MainWindow {
     }
 
 
-    private MenuBar createViewMenu(BorderPane root, Rope rope) {
+    private MenuBar createViewMenu(SplitPane editorSplit, Rope rope) {
+        MenuItem visualization = new MenuItem("Rope Visualization");
+        visualization.setOnAction(event -> showRopeVisualization());
 
-        RopeDebugPanel debugPanel = new RopeDebugPanel();
+        RopeDebugPanel panel = new RopeDebugPanel();
+        RopeVisualizationWindow.styleDebugPanel(panel);
+        panel.getStyleClass().add("live-inspector");
+        panel.setMinWidth(300);
+        panel.setPrefWidth(440);
+        panel.setMaxWidth(Double.MAX_VALUE);
+        panel.getTreeView().setMinWidth(0);
+        panel.getTreeView().setMaxWidth(Double.MAX_VALUE);
+        panel.setVisible(false);
+        panel.setRope(rope);
+        controller.addDocumentChangeListener(panel::requestRefresh);
 
-        debugPanel.getStyleClass().add("debug-panel");
-        debugPanel.setPrefWidth(340);
-        debugPanel.setVisible(false);
-        debugPanel.setRope(rope);
-
-        controller.addDocumentChangeListener(
-                debugPanel::requestRefresh
-        );
-
-        CheckMenuItem showDebug =
-                new CheckMenuItem("Rope Debug Panel");
-
-        showDebug.setOnAction(event -> {
-            if (showDebug.isSelected()) {
-                root.setRight(debugPanel);
-                debugPanel.setVisible(true);
+        CheckMenuItem inspector = new CheckMenuItem("Live Rope Inspector");
+        inspector.selectedProperty().addListener((observable, wasSelected, selected) -> {
+            if (selected) {
+                editorSplit.getItems().add(panel);
+                editorSplit.setDividerPositions(inspectorDividerPosition);
+                panel.setVisible(stage.isShowing());
             } else {
-                debugPanel.setVisible(false);
-                root.setRight(null);
+                inspectorDividerPosition = editorSplit.getDividerPositions()[0];
+                panel.setVisible(false);
+                editorSplit.getItems().remove(panel);
             }
         });
+        // A hidden Stage does not automatically change a child's visible property.
+        stage.showingProperty().addListener((observable, wasShowing, showing) ->
+                panel.setVisible(showing && inspector.isSelected()));
 
-        MenuItem benchmarks =
-                new MenuItem("Performance Benchmarks");
-
-        benchmarks.setOnAction(
-                event -> showBenchmarks()
-        );
+        MenuItem benchmarks = new MenuItem("Performance Benchmarks");
+        benchmarks.setOnAction(event -> showBenchmarks());
 
         Menu view = new Menu("View");
-
-        view.getItems().addAll(
-                showDebug,
-                benchmarks
-        );
-
+        view.getItems().addAll(visualization, inspector, benchmarks);
         return new MenuBar(view);
+    }
+
+    private void showRopeVisualization() {
+        if (visualizationWindow == null) {
+            visualizationWindow = new RopeVisualizationWindow(stage, editor::getText);
+        }
+        visualizationWindow.show();
     }
 
     private void showBenchmarks() {
 
         if (benchmarkStage == null) {
 
-            ScrollPane scrollPane =
-                    new ScrollPane(new BenchmarkView());
+            ScrollPane scrollPane = new ScrollPane(new BenchmarkView());
+            scrollPane.getStyleClass().add("benchmark-scroll");
 
             scrollPane.setFitToWidth(true);
-            scrollPane.setFitToHeight(true);
+            scrollPane.setFitToHeight(false);
 
             benchmarkStage = new Stage();
 
             benchmarkStage.initOwner(stage);
             benchmarkStage.setTitle("Performance Benchmarks");
 
-            benchmarkStage.setScene(
-                    new Scene(scrollPane, 1100, 850)
-            );
+            Scene benchmarkScene = new Scene(scrollPane, 1100, 850);
+            benchmarkScene.getStylesheets().add(editorStylesheet());
+            benchmarkStage.setScene(benchmarkScene);
 
             benchmarkStage.setMinWidth(800);
             benchmarkStage.setMinHeight(600);

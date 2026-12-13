@@ -124,6 +124,7 @@ public class BenchmarkView extends VBox {
         Button importButton =
                 new Button("Import JMH Results");
 
+        importButton.getStyleClass().add("primary-button");
         importButton.setOnAction(
                 event -> chooseResultsFile()
         );
@@ -205,6 +206,7 @@ public class BenchmarkView extends VBox {
         );
 
         mainControls.setAlignment(Pos.CENTER_LEFT);
+        mainControls.getStyleClass().add("benchmark-actions");
 
         HBox modeControls = new HBox(
                 8,
@@ -213,6 +215,7 @@ public class BenchmarkView extends VBox {
         );
 
         modeControls.setAlignment(Pos.CENTER_LEFT);
+        modeControls.getStyleClass().add("benchmark-filters");
 
         HBox filterControls = new HBox(
                 12,
@@ -222,6 +225,7 @@ public class BenchmarkView extends VBox {
         );
 
         filterControls.setAlignment(Pos.CENTER_LEFT);
+        filterControls.getStyleClass().add("benchmark-filters");
 
         sourceLabel = new Label("No dataset loaded");
         sourceLabel.setWrapText(true);
@@ -229,6 +233,7 @@ public class BenchmarkView extends VBox {
 
         statusLabel = new Label("No benchmark results loaded");
         statusLabel.setWrapText(true);
+        statusLabel.getStyleClass().add("benchmark-status");
 
         xAxis = new CategoryAxis();
         xAxis.setLabel("Operation");
