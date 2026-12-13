@@ -1,0 +1,15 @@
+hello
+world
+java
+cat
+dog
+apple
+banana
+computer
+programming
+algorithm
+dictionary
+editor
+text
+tree
+search
