@@ -1,6 +1,7 @@
 package com.texteditor.ui;
 
 import com.texteditor.debug.RopeDebugNode;
+import javafx.scene.control.Tooltip;
 import javafx.scene.control.TreeCell;
 import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeView;
@@ -15,6 +16,8 @@ public class RopeTreeView extends TreeView<RopeDebugNode> {
 
         setCellFactory(tree -> new TreeCell<RopeDebugNode>() {
 
+            private final Tooltip details = new Tooltip();
+
             @Override
             protected void updateItem(
                     RopeDebugNode node, boolean empty) {
@@ -24,10 +27,14 @@ public class RopeTreeView extends TreeView<RopeDebugNode> {
                 if (empty || node == null) {
                     setText(null);
                     setGraphic(null);
+                    setTooltip(null);
                     return;
                 }
 
-                setText(formatNode(node));
+                String description = formatNode(node);
+                setText(description);
+                details.setText(description);
+                setTooltip(details);
             }
         });
     }

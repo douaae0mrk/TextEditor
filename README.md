@@ -140,12 +140,16 @@ dictionary for the current session.
 
 ### Rope Visualization
 
-Select View > Rope Debug Panel to display the current
-Rope structure and its statistics.
+Select **View > Rope Visualization** to open a separate
+experimental workspace with a document preview, insertion and deletion
+controls, a 5 MiB test document generator and operation timings.
+Drag the divider to resize the tree and statistics panel. Use **Use editor text**
+to copy the current document into the workspace without modifying the editor.
 
-The visualization updates automatically after document
-modifications, using a debouncing mechanism to avoid
-unnecessary refresh operations during rapid editing.
+Toggle **View > Live Rope Inspector** to inspect the actual open document
+in a sidebar on the right. Drag the divider to resize it. Its visualization
+updates automatically after edits, using a debouncing mechanism to avoid
+unnecessary refreshes. Hover over a tree node to read its complete label.
 
 ### Performance Benchmarking
 

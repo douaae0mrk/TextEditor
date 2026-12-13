@@ -1,0 +1,93 @@
+/* Standalone Rope workspace — intentionally isolated from editor.css. */
+.rope-lab {
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 13px;
+    -fx-base: #202b3b;
+    -fx-background: #101722;
+    -fx-background-color: #101722;
+    -fx-control-inner-background: #141e2b;
+    -fx-accent: #4f8ff7;
+    -fx-focus-color: #659cff;
+    -fx-faint-focus-color: transparent;
+}
+.rope-lab .label { -fx-text-fill: #dce5f2; }
+.rope-lab .lab-header {
+    -fx-padding: 19px 24px;
+    -fx-background-color: #182233;
+    -fx-border-color: transparent transparent #2d3a4d transparent;
+}
+.rope-lab .lab-title { -fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #f3f6fb; }
+.rope-lab .lab-muted { -fx-text-fill: #9bacc3; -fx-font-size: 12px; }
+.rope-lab .lab-tag {
+    -fx-background-color: #22334b; -fx-background-radius: 6px;
+    -fx-padding: 6px 10px; -fx-text-fill: #afcbf7; -fx-font-size: 10px; -fx-font-weight: bold;
+}
+.rope-lab .lab-split { -fx-padding: 0; -fx-background-color: #101722; }
+.rope-lab .lab-split > .split-pane-divider {
+    -fx-padding: 0 4px; -fx-background-color: #35445a;
+    -fx-background-insets: 0; -fx-cursor: h-resize;
+}
+.rope-lab .lab-split > .split-pane-divider:hover { -fx-background-color: #659cff; }
+.rope-lab .lab-scroll, .rope-lab .lab-scroll > .viewport { -fx-background-color: #101722; }
+.rope-lab .lab-scroll { -fx-background-insets: 0; -fx-padding: 0; }
+.rope-lab .lab-controls { -fx-background-color: #101722; }
+.rope-lab .lab-card {
+    -fx-padding: 18px; -fx-background-color: #192333;
+    -fx-background-radius: 10px; -fx-border-color: #2b394d; -fx-border-radius: 10px;
+}
+.rope-lab .lab-section-title { -fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #edf3fc; }
+.rope-lab .lab-field-label { -fx-text-fill: #b8c7db; -fx-font-weight: bold; -fx-font-size: 12px; }
+.rope-lab .lab-preview {
+    -fx-background-color: #101925; -fx-background-radius: 6px; -fx-padding: 12px;
+    -fx-font-family: "Consolas"; -fx-font-size: 12px; -fx-text-fill: #b9d2f1;
+}
+.rope-lab .lab-length { -fx-font-size: 12px; -fx-text-fill: #9bacc3; }
+.rope-lab .text-field {
+    -fx-background-color: #101925; -fx-background-radius: 6px;
+    -fx-border-color: #35445a; -fx-border-radius: 6px;
+    -fx-text-fill: #edf3fc; -fx-prompt-text-fill: #8294ae; -fx-padding: 9px 11px;
+}
+.rope-lab .text-field:focused { -fx-border-color: #659cff; }
+.rope-lab .button {
+    -fx-background-color: #26354a; -fx-background-radius: 6px;
+    -fx-border-color: #38495f; -fx-border-radius: 6px;
+    -fx-text-fill: #e5edf8; -fx-font-weight: bold; -fx-padding: 8px 13px; -fx-cursor: hand;
+}
+.rope-lab .button:hover { -fx-background-color: #344760; }
+.rope-lab .button.lab-primary { -fx-background-color: #3165c6; -fx-border-color: #4f8ff7; -fx-text-fill: white; }
+.rope-lab .button.lab-primary:hover { -fx-background-color: #4079dc; }
+.rope-lab .button.lab-danger { -fx-text-fill: #ffc1c1; }
+.rope-lab .button:focused { -fx-border-color: #8bb6ff; }
+.rope-lab .button:pressed { -fx-opacity: 0.8; }
+.rope-lab .separator .line { -fx-border-color: #2d3a4d transparent transparent transparent; }
+.rope-lab .lab-status {
+    -fx-background-color: #122b2a; -fx-background-radius: 6px; -fx-padding: 12px;
+    -fx-text-fill: #a5dfc7; -fx-font-family: "Consolas"; -fx-font-size: 12px;
+}
+.rope-lab .lab-status.lab-error { -fx-background-color: #38232d; -fx-text-fill: #ffc1c1; }
+/* Both the original and the recently styled RopeDebugPanel are supported. */
+.rope-lab .lab-debug {
+    -fx-background-color: #192333; -fx-padding: 22px; -fx-spacing: 18px;
+}
+.rope-lab .lab-debug > .label { -fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: #f0f5ff; }
+.rope-lab .lab-debug > .lab-statistics { -fx-hgap: 28px; -fx-vgap: 11px; }
+.rope-lab .lab-debug .lab-statistics .label { -fx-font-size: 14px; }
+.rope-lab .lab-tree {
+    -fx-background-color: #101925; -fx-control-inner-background: #101925;
+    -fx-border-color: #35445a; -fx-border-radius: 6px; -fx-background-radius: 6px;
+    -fx-background-insets: 0; -fx-padding: 4px;
+}
+.rope-lab .lab-tree .tree-cell {
+    -fx-background-color: #101925; -fx-text-fill: #dbe7f7;
+    -fx-font-family: "Consolas"; -fx-font-size: 13px; -fx-padding: 5px 8px;
+}
+.rope-lab .lab-tree .tree-cell:filled:hover { -fx-background-color: #223148; }
+.rope-lab .lab-tree .tree-cell:filled:selected { -fx-background-color: #28496e; -fx-text-fill: #ffffff; }
+.rope-lab .lab-tree .tree-disclosure-node .arrow { -fx-background-color: #9bacc3; }
+.rope-lab .scroll-bar { -fx-background-color: #101925; }
+.rope-lab .scroll-bar .thumb { -fx-background-color: #455872; -fx-background-radius: 5px; }
+
+.rope-lab .lab-tree .tree-cell:empty { -fx-background-color: #101925; }
+.rope-lab .lab-tree:focused { -fx-border-color: #659cff; }
+.rope-lab .lab-tree .scroll-bar:horizontal { -fx-pref-height: 13px; }
+.rope-lab .lab-tree .scroll-bar:vertical { -fx-pref-width: 13px; }
