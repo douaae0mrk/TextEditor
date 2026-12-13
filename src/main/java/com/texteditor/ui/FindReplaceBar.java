@@ -105,28 +105,37 @@ public class FindReplaceBar extends VBox {
     }
 
     private void findNext() {
-
-        if (!hasQuery()) return;
+        if (!hasQuery()) {
+            return;
+        }
 
         String value = query.getText();
+        String text = editor.getText();
 
-        int start = FindReplace.findNext(
-                editor.getText(),
-                value,
-                editor.getCursorPosition()
-        );
+        int count = FindReplace.countOccurrences(text, value);
 
-        if (start < 0) {
+        if (count == 0) {
             status.setText("No matches found.");
             return;
         }
 
-        editorView.selectRange(
-                start, start + value.length()
+        int start = FindReplace.findNext(
+                text,
+                value,
+                editor.getCursorPosition()
         );
 
+        if (start >= 0) {
+            editorView.selectRange(
+                    start,
+                    start + value.length()
+            );
+        }
+
         status.setText(
-                "Match found at position " + (start + 1)
+                count == 1
+                        ? "1 occurrence found."
+                        : count + " occurrences found."
         );
     }
 

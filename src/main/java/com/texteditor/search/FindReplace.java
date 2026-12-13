@@ -53,6 +53,37 @@ public final class FindReplace {
 
         return new Result(output.toString(), count);
     }
+    public static int countOccurrences(String text, String query) {
+        if (text == null) {
+            throw new IllegalArgumentException("Text cannot be null");
+        }
+
+        if (query == null) {
+            throw new IllegalArgumentException("Query cannot be null");
+        }
+
+        if (query.isEmpty()) {
+            return 0;
+        }
+
+        KMP kmp = new KMP(query);
+
+        int count = 0;
+        int position = 0;
+
+        while (true) {
+            int match = kmp.indexOf(text, position);
+
+            if (match < 0) {
+                break;
+            }
+
+            count++;
+            position = match + query.length();
+        }
+
+        return count;
+    }
 
     public record Result(String text, int count) {}
 }

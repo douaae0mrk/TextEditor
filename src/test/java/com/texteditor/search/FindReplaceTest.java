@@ -121,4 +121,34 @@ class FindReplaceTest {
         assertEquals("a-b-c", result.text());
         assertEquals(2, result.count());
     }
+
+    @Test
+    void shouldCountMultipleOccurrences() {
+        assertEquals(3,
+                FindReplace.countOccurrences("java java java", "java"));
+    }
+
+    @Test
+    void shouldReturnZeroWhenNoMatches() {
+        assertEquals(0,
+                FindReplace.countOccurrences("hello world", "java"));
+    }
+
+    @Test
+    void shouldCountNonOverlappingOccurrences() {
+        assertEquals(2,
+                FindReplace.countOccurrences("AAAAA", "AA"));
+    }
+
+    @Test
+    void shouldHandleEmptyQuery() {
+        assertEquals(0,
+                FindReplace.countOccurrences("hello", ""));
+    }
+
+    @Test
+    void shouldBeCaseSensitive() {
+        assertEquals(1,
+                FindReplace.countOccurrences("Java java JAVA", "java"));
+    }
 }
