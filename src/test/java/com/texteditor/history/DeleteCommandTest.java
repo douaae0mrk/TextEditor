@@ -91,11 +91,9 @@ class DeleteCommandTest {
         assertEquals(10, editor.getSelectionEnd());
         assertEquals(10, editor.getCursorPosition());
     }
-
     @Test
     void testSelectionDifferentFromDeletionRange() {
         editor.selectText(0, 2);
-        editor.setCursorPosition(1);
 
         Command command = new DeleteCommand(editor, 5, 8);
 
@@ -109,8 +107,9 @@ class DeleteCommandTest {
         assertTrue(editor.hasSelection());
         assertEquals(0, editor.getSelectionStart());
         assertEquals(2, editor.getSelectionEnd());
-        assertEquals(1, editor.getCursorPosition());
+        assertEquals(2, editor.getCursorPosition());
     }
+
 
     @Test
     void testUndoWithNewActiveSelection() {

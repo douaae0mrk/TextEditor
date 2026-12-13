@@ -274,9 +274,18 @@ class RopeTest {
 
         Rope rope = new Rope("HELLO");
 
-        rope.delete(-1, 2);
-        rope.delete(2, 10);
-        rope.delete(4, 2);
+        assertThrows(IndexOutOfBoundsException.class,
+                () -> rope.delete(-1, 2));
+
+        assertEquals("HELLO", rope.toString());
+
+        assertThrows(IndexOutOfBoundsException.class,
+                () -> rope.delete(2, 10));
+
+        assertEquals("HELLO", rope.toString());
+
+        assertThrows(IndexOutOfBoundsException.class,
+                () -> rope.delete(4, 2));
 
         assertEquals("HELLO", rope.toString());
     }
