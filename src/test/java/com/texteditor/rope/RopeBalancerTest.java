@@ -3,32 +3,43 @@ package com.texteditor.rope;
 import org.junit.jupiter.api.Test;
 import java.util.Arrays;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class RopeBalancerTest {
 
-    // Helper to create a leaf from a string chunk
     private RopeLeaf leaf(String text) {
         return new RopeLeaf(text);
     }
 
+    private RopeLeaf fullLeaf(String character) {
+        return leaf(character.repeat(RopeLeaf.MAX_LEAF_SIZE));
+    }
+
     @Test
     void testNullAndEdgeCases() {
+
         assertNull(RopeBalancer.join(null, null));
 
         RopeLeaf node = leaf("hello");
-        assertEquals(node, RopeBalancer.join(null, node));
-        assertEquals(node, RopeBalancer.join(node, null));
+
+        RopeNode joinedLeft = RopeBalancer.join(null, node);
+        RopeNode joinedRight = RopeBalancer.join(node, null);
+
+        assertEquals(node, joinedLeft);
+        assertEquals(node, joinedRight);
 
         assertEquals(-1, RopeBalancer.height(null));
         assertTrue(RopeBalancer.isBalanced(null));
         assertTrue(RopeBalancer.isBalanced(node));
+
+        assertValidMetadata(joinedLeft);
+        assertValidMetadata(joinedRight);
     }
 
     @Test
     void testBuildBalancedAndIsBalanced() {
+
         List<RopeLeaf> leaves = Arrays.asList(
                 leaf("a"), leaf("b"), leaf("c"), leaf("d"),
                 leaf("e"), leaf("f"), leaf("g")
@@ -37,66 +48,364 @@ class RopeBalancerTest {
         RopeNode root = RopeBalancer.buildBalanced(leaves);
 
         assertNotNull(root);
-        assertTrue(RopeBalancer.isBalanced(root), "Built tree should satisfy AVL balance");
+
+        assertTrue(
+                RopeBalancer.isBalanced(root),
+                "Built tree should satisfy AVL balance"
+        );
+
+        assertEquals(7, root.length());
+        assertEquals("abcdefg", root.toString());
+
+        assertValidMetadata(root);
     }
 
     @Test
-    void testJoinCompatibleHeights() {
-        // Two balanced trees of height 0 (single leaves)
+    void testJoinMergesCompatibleLeaves() {
+
         RopeNode left = leaf("left");
         RopeNode right = leaf("right");
 
         RopeNode joined = RopeBalancer.join(left, right);
 
-        assertTrue(RopeBalancer.isBalanced(joined), "Joined tree with compatible heights should be balanced");
+        assertTrue(joined.isLeaf());
+        assertTrue(RopeBalancer.isBalanced(joined));
+
+        assertEquals(0, RopeBalancer.height(joined));
+        assertEquals(9, joined.length());
+        assertEquals("leftright", joined.toString());
+
+        assertValidMetadata(joined);
+    }
+
+    @Test
+    void testJoinCompatibleHeights() {
+
+        RopeNode left = fullLeaf("A");
+        RopeNode right = fullLeaf("B");
+
+        RopeNode joined = RopeBalancer.join(left, right);
+
+        assertFalse(joined.isLeaf());
+        assertTrue(RopeBalancer.isBalanced(joined));
+
         assertEquals(1, RopeBalancer.height(joined));
+
+        assertEquals(
+                2 * RopeLeaf.MAX_LEAF_SIZE,
+                joined.length()
+        );
+
+        assertEquals(
+                left.toString() + right.toString(),
+                joined.toString()
+        );
+
+        assertValidMetadata(joined);
     }
 
     @Test
     void testJoinSignificantlyDifferentHeightsLeftTaller() {
-        // Build a taller left tree (height 2)
-        List<RopeLeaf> leftLeaves = Arrays.asList(leaf("1"), leaf("2"), leaf("3"), leaf("4"));
-        RopeNode leftTree = RopeBalancer.buildBalanced(leftLeaves); // height 2
 
-        // Single leaf right tree (height 0)
-        RopeNode rightTree = leaf("5");
+        List<RopeLeaf> leftLeaves = Arrays.asList(
+                fullLeaf("1"),
+                fullLeaf("2"),
+                fullLeaf("3"),
+                fullLeaf("4")
+        );
 
-        // Heights differ by 2 (> 1), triggering Case 2 (Left tree significantly taller)
-        RopeNode joined = RopeBalancer.join(leftTree, rightTree);
+        RopeNode leftTree =
+                RopeBalancer.buildBalanced(leftLeaves);
 
-        assertTrue(RopeBalancer.isBalanced(joined), "Join must rebalance when left tree is much taller");
+        RopeNode rightTree = fullLeaf("5");
+
+        assertEquals(2, leftTree.height());
+        assertEquals(0, rightTree.height());
+
+        assertValidMetadata(leftTree);
+        assertValidMetadata(rightTree);
+
+        String expected =
+                leftTree.toString() + rightTree.toString();
+
+        RopeNode joined =
+                RopeBalancer.join(leftTree, rightTree);
+
+        assertTrue(RopeBalancer.isBalanced(joined));
+
+        assertEquals(3, joined.height());
+
+        assertEquals(
+                5 * RopeLeaf.MAX_LEAF_SIZE,
+                joined.length()
+        );
+
+        assertEquals(expected, joined.toString());
+
+        assertValidMetadata(joined);
     }
 
     @Test
     void testJoinSignificantlyDifferentHeightsRightTaller() {
-        // Single leaf left tree (height 0)
-        RopeNode leftTree = leaf("1");
 
-        // Build a taller right tree (height 2)
-        List<RopeLeaf> rightLeaves = Arrays.asList(leaf("2"), leaf("3"), leaf("4"), leaf("5"));
-        RopeNode rightTree = RopeBalancer.buildBalanced(rightLeaves); // height 2
+        RopeNode leftTree = fullLeaf("1");
 
-        // Heights differ by 2 (> 1), triggering Case 3 (Right tree significantly taller)
-        RopeNode joined = RopeBalancer.join(leftTree, rightTree);
+        List<RopeLeaf> rightLeaves = Arrays.asList(
+                fullLeaf("2"),
+                fullLeaf("3"),
+                fullLeaf("4"),
+                fullLeaf("5")
+        );
 
-        assertTrue(RopeBalancer.isBalanced(joined), "Join must rebalance when right tree is much taller");
+        RopeNode rightTree =
+                RopeBalancer.buildBalanced(rightLeaves);
+
+        assertEquals(0, leftTree.height());
+        assertEquals(2, rightTree.height());
+
+        assertValidMetadata(leftTree);
+        assertValidMetadata(rightTree);
+
+        String expected =
+                leftTree.toString() + rightTree.toString();
+
+        RopeNode joined =
+                RopeBalancer.join(leftTree, rightTree);
+
+        assertTrue(RopeBalancer.isBalanced(joined));
+
+        assertEquals(3, joined.height());
+
+        assertEquals(
+                5 * RopeLeaf.MAX_LEAF_SIZE,
+                joined.length()
+        );
+
+        assertEquals(expected, joined.toString());
+
+        assertValidMetadata(joined);
     }
 
     @Test
     void testBalanceUnbalancedTree() {
-        // Manually construct a heavily skewed (unbalanced) tree: (((A, B), C), D)
+
         RopeNode root = new RopeBranch(
                 new RopeBranch(
-                        new RopeBranch(leaf("A"), leaf("B")),
-                        leaf("C")
+                        new RopeBranch(
+                                fullLeaf("A"),
+                                fullLeaf("B")
+                        ),
+                        fullLeaf("C")
                 ),
-                leaf("D")
+                fullLeaf("D")
         );
 
-        assertFalse(RopeBalancer.isBalanced(root), "Manually constructed tree should start unbalanced");
+        assertFalse(RopeBalancer.isBalanced(root));
+        assertEquals(3, root.height());
+
+        String expected = root.toString();
 
         RopeNode balanced = RopeBalancer.balance(root);
 
-        assertTrue(RopeBalancer.isBalanced(balanced), "Balance function must convert skewed tree into an AVL-balanced tree");
+        assertTrue(RopeBalancer.isBalanced(balanced));
+
+        assertEquals(2, balanced.height());
+
+        assertEquals(
+                4 * RopeLeaf.MAX_LEAF_SIZE,
+                balanced.length()
+        );
+
+        assertEquals(expected, balanced.toString());
+
+        assertValidMetadata(balanced);
+    }
+
+    @Test
+    void testJoinTriggersLeftRotation() {
+
+        RopeNode left = new RopeBranch(
+                fullLeaf("A"),
+                new RopeBranch(
+                        fullLeaf("B"),
+                        fullLeaf("C")
+                )
+        );
+
+        RopeNode right = fullLeaf("D");
+
+        assertTrue(RopeBalancer.isBalanced(left));
+
+        assertValidMetadata(left);
+        assertValidMetadata(right);
+
+        String expected =
+                left.toString() + right.toString();
+
+        RopeNode joined = RopeBalancer.join(left, right);
+
+        assertTrue(RopeBalancer.isBalanced(joined));
+        assertEquals(2, joined.height());
+
+        assertEquals(
+                4 * RopeLeaf.MAX_LEAF_SIZE,
+                joined.length()
+        );
+
+        assertEquals(expected, joined.toString());
+
+        assertValidMetadata(joined);
+    }
+
+    @Test
+    void testJoinTriggersRightRotation() {
+
+        RopeNode left = fullLeaf("A");
+
+        RopeNode right = new RopeBranch(
+                new RopeBranch(
+                        fullLeaf("B"),
+                        fullLeaf("C")
+                ),
+                fullLeaf("D")
+        );
+
+        assertTrue(RopeBalancer.isBalanced(right));
+
+        assertValidMetadata(left);
+        assertValidMetadata(right);
+
+        String expected =
+                left.toString() + right.toString();
+
+        RopeNode joined = RopeBalancer.join(left, right);
+
+        assertTrue(RopeBalancer.isBalanced(joined));
+        assertEquals(2, joined.height());
+
+        assertEquals(
+                4 * RopeLeaf.MAX_LEAF_SIZE,
+                joined.length()
+        );
+
+        assertEquals(expected, joined.toString());
+
+        assertValidMetadata(joined);
+    }
+
+    @Test
+    void testJoinMergesAtMaximumLeafSize() {
+
+        int half = RopeLeaf.MAX_LEAF_SIZE / 2;
+
+        String leftText = "a".repeat(half);
+
+        String rightText = "b".repeat(
+                RopeLeaf.MAX_LEAF_SIZE - half
+        );
+
+        RopeNode joined = RopeBalancer.join(
+                leaf(leftText),
+                leaf(rightText)
+        );
+
+        assertTrue(joined.isLeaf());
+        assertEquals(0, joined.height());
+
+        assertEquals(
+                RopeLeaf.MAX_LEAF_SIZE,
+                joined.length()
+        );
+
+        assertEquals(
+                leftText + rightText,
+                joined.toString()
+        );
+
+        assertValidMetadata(joined);
+    }
+
+    @Test
+    void testJoinDoesNotMergeAboveMaximumLeafSize() {
+
+        RopeNode joined = RopeBalancer.join(
+                fullLeaf("A"),
+                leaf("B")
+        );
+
+        assertFalse(joined.isLeaf());
+        assertEquals(1, joined.height());
+
+        assertEquals(
+                RopeLeaf.MAX_LEAF_SIZE + 1,
+                joined.length()
+        );
+
+        assertEquals(
+                "A".repeat(RopeLeaf.MAX_LEAF_SIZE) + "B",
+                joined.toString()
+        );
+
+        assertValidMetadata(joined);
+    }
+
+    private void assertValidMetadata(RopeNode node) {
+
+        assertNotNull(node);
+
+        if (node.isLeaf()) {
+
+            RopeLeaf leaf = (RopeLeaf) node;
+
+            assertEquals(
+                    0,
+                    leaf.height(),
+                    "Leaf height must be zero"
+            );
+
+            assertEquals(
+                    leaf.getText().length(),
+                    leaf.length(),
+                    "Leaf length must match its text length"
+            );
+
+            assertTrue(
+                    leaf.length() <= RopeLeaf.MAX_LEAF_SIZE,
+                    "Leaf exceeds maximum capacity"
+            );
+
+            return;
+        }
+
+        RopeBranch branch = (RopeBranch) node;
+
+        RopeNode left = branch.getLeft();
+        RopeNode right = branch.getRight();
+
+        assertValidMetadata(left);
+        assertValidMetadata(right);
+
+        assertEquals(
+                left.length(),
+                branch.getWeight(),
+                "Incorrect cached weight"
+        );
+
+        assertEquals(
+                left.length() + right.length(),
+                branch.length(),
+                "Incorrect cached length"
+        );
+
+        assertEquals(
+                Math.max(left.height(), right.height()) + 1,
+                branch.height(),
+                "Incorrect cached height"
+        );
+
+        assertTrue(
+                Math.abs(left.height() - right.height()) <= 1,
+                "AVL balance condition violated"
+        );
     }
 }
