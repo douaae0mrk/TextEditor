@@ -37,7 +37,8 @@ public class Main extends Application {
                 editor,
                 controller,
                 editorView,
-                fileManager
+                fileManager,
+                rope
         );
 
         window.show();

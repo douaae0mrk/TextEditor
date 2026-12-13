@@ -6,6 +6,14 @@ import com.texteditor.editor.EditorController;
 import com.texteditor.editor.PlainText;
 import com.texteditor.io.FileManager;
 
+import com.texteditor.rope.Rope;
+
+import javafx.scene.control.CheckMenuItem;
+import javafx.scene.control.Menu;
+import javafx.scene.control.MenuBar;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonBar;
@@ -28,6 +36,7 @@ public class MainWindow {
     private final EditorController controller;
     private final EditorView editorView;
     private final FileManager fileManager;
+    private Stage benchmarkStage;
 
     private Path currentFile;
     private boolean modified = false;
@@ -37,7 +46,8 @@ public class MainWindow {
             Editor editor,
             EditorController controller,
             EditorView editorView,
-            FileManager fileManager) {
+            FileManager fileManager,
+            Rope rope) {
 
         this.stage = stage;
         this.editor = editor;
@@ -55,7 +65,10 @@ public class MainWindow {
 
         BorderPane root = new BorderPane();
 
-        root.setTop(toolbar);
+        root.setTop(new VBox(
+                createViewMenu(root, rope),
+                toolbar
+        ));
         root.setCenter(editorView);
 
         Scene scene = new Scene(root, 1000, 650);
@@ -339,4 +352,76 @@ public class MainWindow {
         stage.show();
         editorView.focusEditor();
     }
+
+
+    private MenuBar createViewMenu(BorderPane root, Rope rope) {
+
+        RopeDebugPanel debugPanel = new RopeDebugPanel();
+
+        debugPanel.getStyleClass().add("debug-panel");
+        debugPanel.setPrefWidth(340);
+        debugPanel.setVisible(false);
+        debugPanel.setRope(rope);
+
+        controller.addDocumentChangeListener(
+                debugPanel::requestRefresh
+        );
+
+        CheckMenuItem showDebug =
+                new CheckMenuItem("Rope Debug Panel");
+
+        showDebug.setOnAction(event -> {
+            if (showDebug.isSelected()) {
+                root.setRight(debugPanel);
+                debugPanel.setVisible(true);
+            } else {
+                debugPanel.setVisible(false);
+                root.setRight(null);
+            }
+        });
+
+        MenuItem benchmarks =
+                new MenuItem("Performance Benchmarks");
+
+        benchmarks.setOnAction(
+                event -> showBenchmarks()
+        );
+
+        Menu view = new Menu("View");
+
+        view.getItems().addAll(
+                showDebug,
+                benchmarks
+        );
+
+        return new MenuBar(view);
+    }
+
+    private void showBenchmarks() {
+
+        if (benchmarkStage == null) {
+
+            ScrollPane scrollPane =
+                    new ScrollPane(new BenchmarkView());
+
+            scrollPane.setFitToWidth(true);
+            scrollPane.setFitToHeight(true);
+
+            benchmarkStage = new Stage();
+
+            benchmarkStage.initOwner(stage);
+            benchmarkStage.setTitle("Performance Benchmarks");
+
+            benchmarkStage.setScene(
+                    new Scene(scrollPane, 1100, 850)
+            );
+
+            benchmarkStage.setMinWidth(800);
+            benchmarkStage.setMinHeight(600);
+        }
+
+        benchmarkStage.show();
+        benchmarkStage.toFront();
+    }
+
 }
